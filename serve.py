@@ -44,6 +44,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 
 if __name__ == "__main__":
+    # The default lets only 5 requests wait, so a page with many pictures lost some of them.
+    http.server.ThreadingHTTPServer.request_queue_size = 128
     with http.server.ThreadingHTTPServer(("", PORT), Handler) as httpd:
         print(f"Serving {ROOT}")
         print(f"  http://localhost:{PORT}  (clean URLs, like GitHub Pages)")

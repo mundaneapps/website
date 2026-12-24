@@ -24,21 +24,23 @@ PLACES.forEach((p, i) => {
   const li = document.createElement('li'); li.textContent = `${p[0]}. ${p[1]} ${p[2]}`; $('reader').append(li);
 });
 const dots = [...$('rail').children];
-let vTop = 0, vLen = 1, jTop = 0;
+let vTop = 0, vLen = 1, jTop = 0, headTop = 0;
 const measure = () => {
   W = innerWidth; H = innerHeight; narrow = W <= 760; dpr = Math.min(2, devicePixelRatio || 1);
-  vTop = voyage.offsetTop; vLen = voyage.offsetHeight - H; jTop = join.offsetTop;
+  vTop = voyage.offsetTop; vLen = voyage.offsetHeight - H; jTop = join.offsetTop; headTop = join.querySelector('h2').getBoundingClientRect().top + scrollY;
   for (const c of [stars, ship, flame, map, halo]) { const r = c.getBoundingClientRect(); c.width = Math.round((c === stars || c === ship ? W : r.width) * dpr); c.height = Math.round((c === stars || c === ship ? H : r.height) * dpr); }
   drawMap.w = 0;
 };
 const placeTop = i => vTop + vLen * (i + .5) / N;
 
-/* The rockets, and where each one's engines are in its picture (900 by 1500, hull top to flame). */
-const ENGINES = { classic: [[430, 922]], 's1-stellaris': [[446, 975]], 's1-nova': [[464, 868]], 's1-nova-v2': [[464, 885]], 's1-titan': [[137, 1003], [312, 906], [448, 992], [593, 902], [780, 994]], 's1-eclipse': [[487, 901]], 's1-vanguard': [[446, 989]], 's1-avalanche': [[434, 900]] };
+/* The rockets, and each one's engines in its picture (900 by 1500): across, down, and half the flame's width where it leaves the nozzle.
+   The pictures hold the hull alone. Every flame is drawn live. */
+const ENGINES = { classic: [[433, 916, 92]], 's1-stellaris': [[449, 990, 30]], 's1-nova': [[464, 877, 36]], 's1-nova-v2': [[457, 893, 36]], 's1-titan': [[140, 990, 42], [313, 912, 26], [454, 997, 54], [600, 916, 26], [779, 1003, 42]], 's1-eclipse': [[493, 909, 28]], 's1-vanguard': [[447, 1003, 42]], 's1-avalanche': [[442, 909, 36]] };
+const reach = half => 100 + half * 6.4;
 const fleet = ROCKETS.map(r => { const im = new Image(); return { key: r[0], outer: r[1], core: r[2], im, engines: ENGINES[r[0]] }; });
 const by = k => fleet.find(r => r.key === k);
 /* You fly the Classic. The others are fetched when you get near their section. */
-const lead = by('classic'), fetchRocket = r => { if (!r.im.src) r.im.src = `/assets/games/space-voyage/${r.key}.webp?v=4`; };
+const lead = by('classic'), fetchRocket = r => { if (!r.im.src) r.im.src = `/assets/games/space-voyage/${r.key}.webp?v=7`; };
 fetchRocket(lead);
 const WINGS = [['s1-vanguard', -.17, .1, .6], ['s1-nova-v2', .17, .1, .6], ['s1-titan', -.3, .24, .48], ['s1-stellaris', .3, .24, .48], ['s1-eclipse', -.41, .4, .4], ['s1-avalanche', .41, .4, .4]];
 /** The rest of the fleet, in a wedge either side of the Classic, for the last page. */
@@ -52,34 +54,51 @@ function wings(c, x, y, tall, lean, time, flat) {
 const stars = $('stars'), ship = $('ship'), flame = $('flame'), map = $('map'), deck = $('deck'), halo = $('halo');
 const field = Array.from({ length: 420 }, () => ({ x: Math.random(), y: Math.random(), z: .15 + Math.random() ** 2.2 * .85, t: Math.random() * 6 }));
 
-/** Smooth random waves, from -1 to 1. */
-function noise(x) { const i = Math.floor(x), f = ease(x - i); return mix(chance(i), chance(i + 1), f) * 2 - 1; }
-/** A flame. along(d) says where it is d pixels from the engine; its edges are waves that run away from the engine, so it streams and licks. */
-function burn(c, along, wide, long, r, time, seed, sparks) {
-  const N = 16, len = long * (.9 + .16 * noise(time * 8 + seed) + .1 * noise(time * 19 + seed * 3)), hot = along(0), tip = along(len);
-  const middle = [], turn = []; for (let k = 0; k <= N; k++) { const d = k / N, a = along(len * d), b = along(len * d + 3), n = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, off = wide * 1.5 * d ** 1.4 * noise(d * 2.4 - time * 5.5 + seed * 7); turn.push([-(b[1] - a[1]) / n, (b[0] - a[0]) / n]); middle.push([a[0] + turn[k][0] * off, a[1] + turn[k][1] * off]); }
-  c.save(); c.globalCompositeOperation = 'lighter';
-  const glow = wide * (5.2 + .9 * noise(time * 11 + seed)), g0 = c.createRadialGradient(hot[0], hot[1] + wide * .6, 0, hot[0], hot[1] + wide * .6, glow); g0.addColorStop(0, r.outer + '66'); g0.addColorStop(.4, r.outer + '22'); g0.addColorStop(1, r.outer + '00'); c.fillStyle = g0; c.fillRect(hot[0] - glow, hot[1] - glow, glow * 2, glow * 2.2);
-  for (let coat = 0; coat < 9; coat++) {
-    const u = coat / 8, reach = mix(1, .4, u ** .9), w = wide * mix(1.35, .3, u), colour = u > .8 ? '#ffffff' : u > .45 ? r.core : r.outer, last = Math.max(3, Math.round(N * reach));
-    const g = c.createLinearGradient(hot[0], hot[1], mix(hot[0], tip[0], reach), mix(hot[1], tip[1], reach)); g.addColorStop(0, colour + 'ff'); g.addColorStop(.45, colour + 'a0'); g.addColorStop(1, colour + '00');
-    const edge = way => { const out = []; for (let k = 0; k <= last; k++) { const d = k / last, body = (.74 + 1.9 * d) * (1 - d) ** .95, lick = 1 + .7 * Math.sqrt(d) * noise(d * 4.5 * reach - time * 9 + seed * 5 + way * 31 + coat * .12), h = way * w * body * lick; out.push([middle[k][0] + turn[k][0] * h, middle[k][1] + turn[k][1] * h]); } return out; };
-    const line = [...edge(1), ...edge(-1).reverse()]; c.globalAlpha = mix(.17, .42, u); c.fillStyle = g; c.beginPath(); c.moveTo(line[0][0], line[0][1]);
-    for (let k = 1; k < line.length - 1; k++) c.quadraticCurveTo(line[k][0], line[k][1], (line[k][0] + line[k + 1][0]) / 2, (line[k][1] + line[k + 1][1]) / 2); c.closePath(); c.fill();
-  }
-  /* Bits of flame that tear off the end. */
-  for (let k = 0; k < sparks; k++) {
-    const run = time * (1.5 + chance(k) * .9) + k / sparks + seed, u = run % 1, id = k * 17 + Math.floor(run) * 5.3, far = len * (.3 + u * (.75 + chance(id) * .5)), a = along(far), b = along(far + 4), x = a[0] + wide * (chance(id + 1) - .5) * (1.2 + u * 2), R = wide * (.22 + chance(id + 2) * .3) * (1 - u * .6);
-    c.save(); c.translate(x, a[1]); c.rotate(Math.atan2(a[0] - b[0], b[1] - a[1])); c.scale(1, 3.4); const g = c.createRadialGradient(0, 0, 0, 0, 0, R); g.addColorStop(0, r.core + 'c0'); g.addColorStop(.35, r.outer + '70'); g.addColorStop(1, r.outer + '00'); c.globalAlpha = Math.sin(u * Math.PI) * .6; c.fillStyle = g; c.fillRect(-R, -R, R * 2, R * 2); c.restore();
-  }
+/* Fire, worked out for every pixel by the graphics chip, then stamped behind each engine. One sheet holds them all: the Classic in flight
+   on the left, one small flame per rocket on the right. Sizes across and along are in nozzle widths. */
+const FLIGHT = { x: 0, y: 0, w: 512, h: 768, wide: 6, long: 10 }, PARKED = fleet.map((r, i) => ({ x: 512 + (i % 4) * 192, y: (i >> 2) * 384, w: 192, h: 384, wide: 3, long: 7 }));
+const fire = (() => {
+  const sheet = document.createElement('canvas'); sheet.width = 1280; sheet.height = 768; const gl = sheet.getContext('webgl', { premultipliedAlpha: true, antialias: false }); if (!gl) return null;
+  const part = (kind, code) => { const o = gl.createShader(kind); gl.shaderSource(o, code); gl.compileShader(o); return o; }, prog = gl.createProgram();
+  gl.attachShader(prog, part(gl.VERTEX_SHADER, 'attribute vec2 p; varying vec2 at; void main(){ at = vec2(p.x, .5 - p.y * .5); gl_Position = vec4(p, 0., 1.); }'));
+  gl.attachShader(prog, part(gl.FRAGMENT_SHADER, `precision highp float; varying vec2 at; uniform vec2 size; uniform vec3 outer, core, bend; uniform float time, seed;
+    float dice(vec2 p){ p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); }
+    float cloud(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * f * (f * (f * 6. - 15.) + 10.); return mix(mix(dice(i), dice(i + vec2(1., 0.)), f.x), mix(dice(i + vec2(0., 1.)), dice(i + vec2(1., 1.)), f.x), f.y); }
+    float smoke(vec2 p){ return cloud(p) * .55 + cloud(p * 2.03 + 7.1) * .29 + cloud(p * 4.1 + 3.7) * .16; }
+    void main(){
+      float s = at.y, x = at.x * size.x, y = s * size.y, q = s * 3.;
+      float path = bend.x * q * (q - 2.) * (q - 3.) * .5 - bend.y * q * (q - 1.) * (q - 3.) * .5 + bend.z * q * (q - 1.) * (q - 2.) / 6.;
+      x -= path;
+      float flick = .93 + .07 * sin(time * 23. + seed) * cloud(vec2(time * 9., seed)), e = s / flick;
+      float n = smoke(vec2(x * .8 + seed * 5., y * .5 - time * 6.5)) - .5, fine = smoke(vec2(x * 1.7 + 9. + seed, y * .85 - time * 9.5)) - .5;
+      x += n * 1.1 * s;
+      float body = (.86 + .75 * smoothstep(0., .22, e)) * pow(max(1. - e, 0.), .8);
+      float d = abs(x) / max(body, .001), v = (1. - pow(d, 1.5)) * (1.08 - e * .55) + (n * .95 + fine * .7) * smoothstep(.12, 1., e);
+      v *= smoothstep(1.02, .8, e);
+      float heat = clamp(v, 0., 1.), inner = clamp((1. - abs(x) / max(.62 * (1. - e * 1.55), .001)) * 1.5, 0., 1.) * step(e, .64);
+      vec3 rim = outer * outer * vec3(1., .9, .95), c = mix(rim, outer, smoothstep(.05, .4, heat)); c = mix(c, core, smoothstep(.45, .85, heat)); c = mix(c, vec3(1.), inner * .85);
+      float a = smoothstep(.0, .62, heat), halo = exp(-max(abs(x) - body * .6, 0.) * 1.5) * pow(max(1. - s, 0.), 1.6) * .5 * smoothstep(1., .5, abs(at.x)) * smoothstep(0., .22, s);
+      vec3 light = min(c * a + outer * halo * (1. - a), 1.); gl_FragColor = vec4(light, max(light.r, max(light.g, light.b)));
+    }`));
+  gl.linkProgram(prog); if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null; gl.useProgram(prog);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const p = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(p); gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0);
+  const at = {}; for (const k of ['size', 'outer', 'core', 'bend', 'time', 'seed']) at[k] = gl.getUniformLocation(prog, k);
+  const rgb = h => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16) / 255); sheet.addEventListener('webglcontextlost', e => e.preventDefault());
+  gl.enable(gl.SCISSOR_TEST);
+  return { sheet, gl, paint(cell, r, time, seed, bend) { const y = sheet.height - cell.y - cell.h; gl.viewport(cell.x, y, cell.w, cell.h); gl.scissor(cell.x, y, cell.w, cell.h); gl.uniform2f(at.size, cell.wide, cell.long); gl.uniform3fv(at.outer, rgb(r.outer)); gl.uniform3fv(at.core, rgb(r.core)); gl.uniform3fv(at.bend, bend); gl.uniform1f(at.time, time); gl.uniform1f(at.seed, seed); gl.drawArrays(gl.TRIANGLES, 0, 3); } };
+})();
+/** Stamp a flame at an engine. nozzle is half the engine's width; the flame points down before the canvas is turned. */
+function burn(c, x, y, nozzle, long, cell, r, flip) {
+  c.save(); c.translate(x, y); if (flip) c.scale(-1, 1);
+  if (fire && !fire.gl.isContextLost()) c.drawImage(fire.sheet, cell.x, cell.y, cell.w, cell.h, -cell.wide * nozzle, 0, cell.wide * 2 * nozzle, long);
+  else for (const [colour, w, l] of [[r.outer, 1.2, .9], [r.core, .7, .6]]) { const g = c.createLinearGradient(0, 0, 0, long * l); g.addColorStop(0, colour); g.addColorStop(1, colour + '00'); c.fillStyle = g; c.beginPath(); c.moveTo(-nozzle * w, 0); c.quadraticCurveTo(-nozzle * w * 1.3, long * l * .4, 0, long * l); c.quadraticCurveTo(nozzle * w * 1.3, long * l * .4, nozzle * w, 0); c.fill(); }
   c.restore();
 }
 /** A rocket with its middle at x, y; tall is the hull with its flame. */
-function rocket(c, r, x, y, tall, lean, push, time, lit) {
+function rocket(c, r, x, y, tall, lean, push, time, cell) {
   if (!r.im.complete || !r.im.naturalWidth) return;
   const u = tall / 1500; c.save(); c.imageSmoothingQuality = 'high'; c.translate(x, y); c.rotate(lean); c.translate(-450 * u, -500 * u);
-  const one = r.engines.length === 1;
-  if (!lit) for (const [i, e] of r.engines.entries()) burn(c, d => [e[0] * u, (e[1] - 14) * u + d], (r === lead ? 74 : one ? 60 : 38) * u, (r === lead ? 620 : one ? 540 : 400) * u * push, r, still ? 0 : time, i * 1.9 + r.key.length, 5);
+  for (const [i, e] of r.engines.entries()) burn(c, e[0] * u, (e[1] - 8) * u, e[2] * u, reach(e[2]) * u * push, cell || PARKED[fleet.indexOf(r)], r, i % 2);
   c.drawImage(r.im, 0, 0, 900 * u, 1500 * u); c.restore();
 }
 
@@ -87,21 +106,16 @@ let scroll = scrollY, speed = 0, last = performance.now(), shown = -1, at = { x:
 addEventListener('pointermove', e => { wish = e.pointerType === 'mouse' ? clamp(e.clientX / W * 2 - 1, -1, 1) : wish; }, { passive: true });
 addEventListener('touchmove', e => { wish = clamp(e.touches[0].clientX / W * 2 - 1, -1, 1); }, { passive: true });
 
-/* The Classic's exhaust: gas leaves the engine the way it points, then falls behind. Its flame is drawn along that, so it bends when the rocket turns. */
+/* The Classic's exhaust: gas leaves the engine the way it points, then falls behind. The flame is bent to follow it. */
 let trail = [], flying = 0, thrust = 0, lastX = null;
-function exhaust(c, x, y, wide, long, r, dt, time) {
+/** How far sideways the gas lies a third, two thirds and all the way down the flame. */
+function drag(x, y, nozzle, long, dt) {
   const out = H * (.62 + flying * .25 + Math.max(0, thrust) * .4), slow = Math.exp(-dt * 2.2);
   for (const q of trail) { q[0] += q[3] * dt; q[1] += q[4] * dt; q[3] *= slow; q[2] += dt; }
-  trail.unshift([x, y, 0, -Math.sin(lean) * out, Math.cos(lean) * out]); while (trail.length && (trail[trail.length - 1][2] > 1.2 || trail.length > 150)) trail.pop();
-  const lengths = [0]; for (let k = 1; k < trail.length; k++) lengths.push(lengths[k - 1] + Math.hypot(trail[k][0] - trail[k - 1][0], trail[k][1] - trail[k - 1][1]));
-  const full = lengths[lengths.length - 1], along = d => { if (d >= full || trail.length < 2) { const e = trail[trail.length - 1]; return [e[0] - Math.sin(lean) * (d - full), e[1] + Math.cos(lean) * (d - full)]; } let a = 0, b = lengths.length - 1; while (b - a > 1) { const m = (a + b) >> 1; if (lengths[m] <= d) a = m; else b = m; } const u = (d - lengths[a]) / (lengths[b] - lengths[a] || 1); return [mix(trail[a][0], trail[b][0], u), mix(trail[a][1], trail[b][1], u)]; };
-  /* What's left of it further back: thin, wide and fading. */
-  if (flying > .02 && trail.length > 8) {
-    c.save(); c.globalCompositeOperation = 'lighter'; const end = trail[trail.length - 1][1], g = c.createLinearGradient(0, y, 0, Math.max(end, y + 1)); g.addColorStop(0, r.outer + '00'); g.addColorStop(.25, r.outer + 'ff'); g.addColorStop(1, r.outer + '00'); c.fillStyle = g;
-    for (let coat = 0; coat < 6; coat++) { const w = wide * mix(1.7, .3, coat / 5), left = [], right = []; for (let k = 0; k < trail.length; k += 2) { const q = trail[k], half = w * (.5 + q[2] * (1.1 + .5 * noise(k * .16 - time * 6))); left.push([q[0] - half, q[1]]); right.push([q[0] + half, q[1]]); } c.globalAlpha = .035 * flying; c.beginPath(); for (const q of [...left, ...right.reverse()]) c.lineTo(q[0], q[1]); c.fill(); }
-    c.restore();
-  }
-  burn(c, along, wide, long, r, time, 3, 14);
+  trail.unshift([x, y, 0, -Math.sin(lean) * out, Math.cos(lean) * out]); while (trail.length > 2 && (trail[trail.length - 1][2] > 1.2 || trail.length > 150)) trail.pop();
+  const side = [], cos = Math.cos(lean), sin = Math.sin(lean); let k = 0, was = [0, 0];
+  for (const part of [1, 2, 3]) { const want = long * part / 3; for (; k < trail.length; k++) { const dx = trail[k][0] - x, dy = trail[k][1] - y, here = [dx * cos + dy * sin, -dx * sin + dy * cos]; if (here[1] >= want) { const u = (want - was[1]) / (here[1] - was[1] || 1); side.push(mix(was[0], here[0], u)); break; } was = here; } if (side.length < part) side.push(was[0]); }
+  return side.map(v => clamp(v / nozzle, -4, 4));
 }
 
 function frame(now) {
@@ -140,7 +154,7 @@ function frame(now) {
 
   /* The rocket: over Earth, up through the places, away; and back for the last page. */
   const inJoin = top > jTop - H * .55, mid = after > .02 && !inJoin;
-  const goal = inJoin ? { x: .5, y: narrow ? .19 : .21, tall: narrow ? .25 : .36 } : mid ? { x: narrow ? .5 : .64, y: -.6, tall: .34 } : before ? { x: .5, y: narrow ? .55 : .6, tall: narrow ? .36 : .5 } : { x: narrow ? .5 : .64, y: narrow ? .66 : .7, tall: narrow ? .32 : .4 };
+  const goal = inJoin ? narrow ? { x: .5, y: Math.min(.19, (headTop - top) / H - .145), tall: .19 } : { x: .5, y: .21, tall: .36 } : mid ? { x: narrow ? .5 : .64, y: -.6, tall: .34 } : before ? { x: .5, y: narrow ? .55 : .6, tall: narrow ? .36 : .5 } : { x: narrow ? .5 : .64, y: narrow ? .64 : .64, tall: narrow ? .32 : .4 };
   if (inJoin && at.y < -.4 && speed >= 0) { at.y = 1.3; at.x = .5; }
   /* Through the places it corkscrews: out to one side of each, across in front of the next gap, back behind the one after. It climbs when you hurry. */
   const inside = !before && !inJoin && !mid; flying = still ? 0 : mix(flying, inside ? 1 : 0, 1 - Math.exp(-dt * 3)); thrust = mix(thrust, rush, 1 - Math.exp(-dt * 4));
@@ -156,17 +170,19 @@ function frame(now) {
   const px = (at.x + roam * (Math.sin(time * .83) + .4 * Math.sin(time * 1.9 + 1))) * W + steer * Math.min(W * .16, 190), py = (at.y + flying * (.022 * Math.sin(time * 1.21 + 2) - clamp(thrust * .035, -.07, .1))) * H + (still ? 0 : Math.sin(time * 1.3) * 5), tall = at.tall * H;
   const across = lastX === null || still ? 0 : (px - lastX) / Math.max(dt, .008) / W; lastX = px; lean = mix(lean, clamp(across * (inside ? 1.9 : 1), -.55, .55), 1 - Math.exp(-dt * 6));
   if (at.y > -.5) {
+    if (inJoin && fire) fleet.forEach((r, i) => fire.paint(PARKED[i], r, still ? 1 : time % 600, i * 1.7, [0, 0, 0]));
     if (inJoin) wings(p, px, at.y * H, tall, lean, time, .5);
-    const u = tall / 1500, ex = -20 * u, ey = 408 * u, push = 1 + flying * .3 + clamp(Math.abs(rush) * .3, 0, .8);
-    if (!still && lead.im.naturalWidth) exhaust(p, px + ex * Math.cos(lean) - ey * Math.sin(lean), py + ex * Math.sin(lean) + ey * Math.cos(lean), 74 * u, 660 * u * push, lead, dt, time);
-    rocket(p, lead, px, py, tall, lean, 1, time, !still);
+    const u = tall / 1500, engine = lead.engines[0], ex = (engine[0] - 450) * u, ey = (engine[1] - 508) * u, push = 1 + flying * .22 + clamp(Math.abs(rush) * .25, 0, .7);
+    if (fire) fire.paint(FLIGHT, lead, still ? 1 : time % 600, 3, still ? [0, 0, 0] : drag(px + ex * Math.cos(lean) - ey * Math.sin(lean), py + ex * Math.sin(lean) + ey * Math.cos(lean), engine[2] * u, reach(engine[2]) * u * push, dt));
+    rocket(p, lead, px, py, tall, lean, push, time, FLIGHT);
   }
   const cta = $('cta'), big = top < H * .7 || top > jTop - H * .4; cta.style.opacity = big ? 0 : 1; cta.style.visibility = big ? 'hidden' : 'visible';
   $('maker').style.opacity = clamp(1 - (top - H * .3) / (H * .3), 0, 1); $('maker').style.pointerEvents = top > H * .6 ? 'none' : '';
 
   if (near(flame)) {
     const f = flame.getContext('2d'), box = flame.getBoundingClientRect(); f.setTransform(dpr, 0, 0, dpr, 0, 0); f.clearRect(0, 0, box.width, box.height);
-    parked.forEach(([im, r], n) => { if (!im.naturalWidth) return; const b = im.getBoundingClientRect(), u = b.width / 900, one = r.engines.length === 1; r.engines.forEach((e, i) => burn(f, d => [b.left - box.left + e[0] * u, b.top - box.top + (e[1] - 14) * u + d], (r === lead ? 74 : one ? 60 : 38) * u, (r === lead ? 290 : one ? 400 : 320) * u, r, still ? 0 : time + n * 3.1, i * 1.9 + n, 5)); });
+    if (fire) fleet.forEach((r, i) => fire.paint(PARKED[i], r, still ? 1 : time % 600, i * 1.7, [0, 0, 0]));
+    parked.forEach(([im, r]) => { if (!im.naturalWidth) return; const b = im.getBoundingClientRect(), u = b.width / 900; r.engines.forEach((e, i) => burn(f, b.left - box.left + e[0] * u, b.top - box.top + (e[1] - 8) * u, e[2] * u * (r === lead ? .84 : 1), Math.min(reach(e[2]), 1270 - e[1]) * u, PARKED[fleet.indexOf(r)], r, i % 2)); });
   }
   if (near(deck)) deal(dt);
   if (!still && near($('play'))) land();

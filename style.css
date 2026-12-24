@@ -3068,6 +3068,18 @@ body.gallery-preview-open { overflow: hidden; }
 @media(max-width:700px) { .game-feature { grid-template-columns:1fr; } .game-preview { max-width:260px; } .game-links { flex-direction:column; align-items:flex-start; } }
 
 
+/* Games: a wide picture of the game, then what it is. */
+.game-key-art { display:block; border-radius:18px; overflow:hidden; background:#03060d; }
+.game-key-art img { display:block; width:100%; height:auto; transition:transform 1.2s cubic-bezier(.16,1,.3,1); }
+.game-key-art:hover img { transform:scale(1.025); }
+.game-showcase-copy { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:clamp(24px,5vw,80px); margin-top:clamp(28px,4vw,48px); align-items:start; }
+.game-showcase h2 { font-size:clamp(2rem,4.2vw,3.4rem); margin:20px 0 0; text-wrap:balance; }
+.game-showcase .product-brand img { border-radius:12px; }
+.game-showcase-copy p { color:var(--fg-soft); margin:0 0 24px; max-width:56ch; }
+.game-showcase-copy .game-caption { color:var(--muted); margin:18px 0 0; }
+@media(max-width:700px) { .game-showcase-copy { grid-template-columns:1fr; gap:20px; } .game-key-art img { height:300px; object-fit:cover; } }
+@media(prefers-reduced-motion:reduce) { .game-key-art img { transition:none; } .game-key-art:hover img { transform:none; } }
+
 /* Home: one shared carousel for apps and games. Native scrolling works without JS. */
 .product-carousel-heading { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: 28px; }
 .product-carousel-heading .section-head { margin: 0; }
@@ -3090,6 +3102,8 @@ body.gallery-preview-open { overflow: hidden; }
 .product-slide .product-disclosure { font-size: .78rem; margin: 14px 0 0; }
 .product-slide-art { display: grid; place-items: center; }
 .product-slide-art > img { display: block; width: auto; max-width: 100%; height: 340px; object-fit: contain; border-radius: 16px; }
+.product-slide-art .fleet-art { display: block; width: 100%; max-width: 420px; }
+.fleet-art img { display: block; width: 100%; height: clamp(300px, 34vw, 420px); object-fit: cover; object-position: 50% 45%; border-radius: 16px; }
 .product-carousel-status { color: var(--muted); font-size: .85rem; margin: 14px 0 0; font-variant-numeric: tabular-nums; }
 @media (max-width: 700px) {
   .product-carousel-heading { align-items: flex-end; gap: 12px; }

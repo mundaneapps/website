@@ -2,26 +2,39 @@
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = id => document.getElementById(id), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t;
 const ease = t => t * t * (3 - 2 * t);
-const TINTS = ['#1c4fa055','#7d8a9640','#c98a3440','#d9682a40','#b8492a45','#8a6a4a38','#b9804a45','#c9a46a45','#2fbf8f45','#2f62e045','#5a86a838','#d8793a40','#5f8fc038','#3c6ac845','#b0488a50','#6a5cff48','#4f9bff45','#d8506048','#3f78ff40','#ff9a4a38','#ffae4a40','#7f9ad038','#7a4ad045'];
+/* What fills the screen at each place. `sky` is its colour. `back` is a whole sky of its own, behind the stars. A body is solid and in front
+   of them: where its middle sits (share of the screen), how big it is, and how far it's turned. `rocks` is how many are about. */
+const LOOK = [
+  { sky: '#0c2f66', x: .67, y: .54, size: 1.3, rocks: 5 }, { sky: '#39414d', x: .74, y: .44, size: 1.2, rocks: 9 }, { sky: '#8a5314', x: .76, y: .62, size: 1.55, rocks: 5 },
+  { sky: '#7a4a1e', x: .66, y: .4, size: 1.08, rocks: 7 }, { sky: '#7e2c10', x: .8, y: .42, size: 1.5, rocks: 7 }, { sky: '#4a3a2a', x: .72, y: .38, size: .74, rocks: 24 },
+  { sky: '#6b4720', x: .84, y: .52, size: 1.9, rocks: 7 }, { sky: '#5e4b26', x: .68, y: .46, size: 2.25, turn: -13, rocks: 12 }, { sky: '#0f5a4a', x: .72, y: .5, size: 1.24, turn: 6, rocks: 8 },
+  { sky: '#133a96', x: .77, y: .58, size: 1.5, rocks: 9 }, { sky: '#2a4256', x: .7, y: .46, size: .74, turn: 24, rocks: 14 }, { sky: '#6a2a1c', back: 'wall', rocks: 9 },
+  { sky: '#1d3d5c', x: .72, y: .34, size: .5, turn: 27, rocks: 9 }, { sky: '#14284c', back: 13, rocks: 7 }, { sky: '#3a1240', back: 14, rocks: 8 },
+  { sky: '#123a4c', x: .66, y: .42, size: 1.5, spin: 1, rocks: 7 }, { sky: '#24508c', x: .7, y: .42, size: 1.5, rocks: 8 }, { sky: '#4a1008', back: 17, rocks: 10 },
+  { sky: '#231c44', back: 18, rocks: 7 }, { sky: '#2c1244', x: .66, y: .42, size: 1.75, rocks: 8 }, { sky: '#4a2610', back: 20, x: .71, y: .44, size: 1.3, rocks: 10 },
+  { sky: '#101c3c', back: 21, rocks: 5 }, { sky: '#120a26', back: 22, rocks: 3 }];
 const N = PLACES.length, voyage = $('voyage'), hero = $('hero'), join = $('join');
 let W = innerWidth, H = innerHeight, narrow = W <= 760, dpr = Math.min(2, devicePixelRatio || 1);
 
-/* The places: one picture each, fetched as you get near it. */
-/* Two are shown enlarged (Earth at the start, Andromeda at the end), so they're laid out that big: the browser
-   draws a picture at its laid-out size and stretches it from there. */
-const GROWN = { 0: 1.95, 21: 1.25 };
-const pics = PLACES.map((p, i) => { const im = new Image(); im.alt = ''; im.decoding = 'async'; im.style.setProperty('--grown', GROWN[i] || 1); $('places').append(im); return im; });
-/** The big picture where the screen can show it, the smaller one on a phone (or if the big one won't open). */
-const show = (im, i, wide) => { const at = `/assets/games/space-voyage/r${String(i).padStart(2, '0')}`; im.onerror = () => { im.onerror = null; im.src = at + '.webp'; }; im.src = wide * (devicePixelRatio || 1) > 1250 ? at + '-big.avif' : at + '.webp'; };
-const wideNow = () => narrow ? W * 1.16 : Math.min(H * .92, W * .74);
-const fetchOne = k => { if (pics[k] && !pics[k].src) show(pics[k], k, wideNow() * (GROWN[k] || 1)); };
-const fetchNear = i => { for (let k = i - 1; k <= i + 6; k++) fetchOne(k); };
+/* The pictures are fetched as you get near. Earth is laid out bigger than it's flown past, because it starts out filling the foot of the screen. */
+const FOLDER = '/assets/games/space-voyage/', GROWN = i => i ? 1 : 1.45, sharp = wide => wide * (devicePixelRatio || 1) > 1050;
+const open = (im, first, other) => { im.onerror = () => { im.onerror = null; im.src = FOLDER + other; }; im.src = FOLDER + first; };
+const two = i => String(i).padStart(2, '0'), body = (im, i, wide) => sharp(wide) ? open(im, `b${two(i)}-big.avif`, `b${two(i)}.webp`) : im.src = `${FOLDER}b${two(i)}.webp`;
+const back = (im, k) => { const t = narrow ? '-tall' : ''; open(im, `k${k}${t}.avif`, `k${k}${t}.webp`); };
+const picture = (into, i) => { const im = new Image(); im.alt = ''; im.decoding = 'async'; $(into).append(im); return im; };
+const bodies = LOOK.map((l, i) => l.size ? picture('places', i) : null), backs = LOOK.map((l, i) => l.back ? picture('backs', i) : null); backs[11].className = 'wall';
+const unit = () => narrow ? W * 1.02 : clamp(W * .6, H * .94, H * 1.25), widthOf = i => unit() * LOOK[i].size;
+const fetchOne = k => { const l = LOOK[k]; if (!l) return; if (bodies[k] && !bodies[k].src) { bodies[k].onload = () => fit(k); body(bodies[k], k, widthOf(k) * GROWN(k)); } if (backs[k] && !backs[k].src) l.back === 'wall' ? backs[k].src = FOLDER + 'wall.webp' : back(backs[k], l.back); };
+const fetchNear = i => { for (let k = i - 1; k <= i + 5; k++) fetchOne(k); };
+/** Lays a body out at the size it's shown, so the browser draws it sharp. */
+const fit = i => { const im = bodies[i], w = widthOf(i) * GROWN(i); im.style.width = w + 'px'; im.tall = im.naturalWidth ? w * im.naturalHeight / im.naturalWidth : w; im.style.margin = `${-im.tall / 2}px 0 0 ${-w / 2}px`; };
+const loose = ['rocks', 'near'].map(n => { const im = new Image(); im.src = `${FOLDER}${n}.webp`; return im; });
 fetchNear(0);
 PLACES.forEach((p, i) => {
   const a = document.createElement('a'); a.href = '#voyage'; a.setAttribute('aria-label', p[0]);
   a.onclick = e => { e.preventDefault(); scrollTo({ top: placeTop(i), behavior: still ? 'auto' : 'smooth' }); };
   $('rail').append(a);
-  const li = document.createElement('li'); li.textContent = `${p[0]}. ${p[1]} ${p[2]}`; $('reader').append(li);
+  const li = document.createElement('li'); li.textContent = `${p[0]}. ${p[1]}`; $('reader').append(li);
 });
 const dots = [...$('rail').children];
 let vTop = 0, vLen = 1, jTop = 0, headTop = 0;
@@ -29,7 +42,7 @@ const measure = () => {
   W = innerWidth; H = innerHeight; narrow = W <= 760; dpr = Math.min(2, devicePixelRatio || 1);
   vTop = voyage.offsetTop; vLen = voyage.offsetHeight - H; jTop = join.offsetTop; headTop = join.querySelector('h2').getBoundingClientRect().top + scrollY;
   for (const c of [stars, ship, flame, map, halo]) { const r = c.getBoundingClientRect(); c.width = Math.round((c === stars || c === ship ? W : r.width) * dpr); c.height = Math.round((c === stars || c === ship ? H : r.height) * dpr); }
-  drawMap.w = 0;
+  drawMap.w = 0; bodies.forEach((im, i) => im && fit(i));
 };
 const placeTop = i => vTop + vLen * (i + .5) / N;
 
@@ -54,11 +67,11 @@ function wings(c, x, y, tall, lean, time, flat) {
 const stars = $('stars'), ship = $('ship'), flame = $('flame'), map = $('map'), deck = $('deck'), halo = $('halo');
 const field = Array.from({ length: 420 }, () => ({ x: Math.random(), y: Math.random(), z: .15 + Math.random() ** 2.2 * .85, t: Math.random() * 6 }));
 
-/* Fire, worked out for every pixel by the graphics chip, then stamped behind each engine. One sheet holds them all: the Classic in flight
+/* Fire, worked out for every pixel by the graphics chip, then stamped behind each engine. One sheet holds them all: the two rockets in flight
    on the left, one small flame per rocket on the right. Sizes across and along are in nozzle widths. */
-const FLIGHT = { x: 0, y: 0, w: 512, h: 768, wide: 6, long: 10 }, PARKED = fleet.map((r, i) => ({ x: 512 + (i % 4) * 192, y: (i >> 2) * 384, w: 192, h: 384, wide: 3, long: 7 }));
+const FLIGHT = [0, 512].map(x => ({ x, y: 0, w: 512, h: 768, wide: 6, long: 10 })), PARKED = fleet.map((r, i) => ({ x: 1024 + (i % 4) * 192, y: (i >> 2) * 384, w: 192, h: 384, wide: 3, long: 7 }));
 const fire = (() => {
-  const sheet = document.createElement('canvas'); sheet.width = 1280; sheet.height = 768; const gl = sheet.getContext('webgl', { premultipliedAlpha: true, antialias: false }); if (!gl) return null;
+  const sheet = document.createElement('canvas'); sheet.width = 1792; sheet.height = 768; const gl = sheet.getContext('webgl', { premultipliedAlpha: true, antialias: false }); if (!gl) return null;
   const part = (kind, code) => { const o = gl.createShader(kind); gl.shaderSource(o, code); gl.compileShader(o); return o; }, prog = gl.createProgram();
   gl.attachShader(prog, part(gl.VERTEX_SHADER, 'attribute vec2 p; varying vec2 at; void main(){ at = vec2(p.x, .5 - p.y * .5); gl_Position = vec4(p, 0., 1.); }'));
   gl.attachShader(prog, part(gl.FRAGMENT_SHADER, `precision highp float; varying vec2 at; uniform vec2 size; uniform vec3 outer, core, bend; uniform float time, seed;
@@ -102,20 +115,63 @@ function rocket(c, r, x, y, tall, lean, push, time, cell) {
   c.drawImage(r.im, 0, 0, 900 * u, 1500 * u); c.restore();
 }
 
-let scroll = scrollY, speed = 0, last = performance.now(), shown = -1, at = { x: .5, y: 1.35, tall: .5 }, steer = 0, wish = 0, lean = 0, shift = 0;
+let scroll = scrollY, speed = 0, last = performance.now(), shown = -1, at = { x: .5, y: 1.35, tall: .5 }, steer = 0, wish = 0, shift = 0, seat = 0, run = 0, hue = '';
 addEventListener('pointermove', e => { wish = e.pointerType === 'mouse' ? clamp(e.clientX / W * 2 - 1, -1, 1) : wish; }, { passive: true });
 addEventListener('touchmove', e => { wish = clamp(e.touches[0].clientX / W * 2 - 1, -1, 1); }, { passive: true });
 
-/* The Classic's exhaust: gas leaves the engine the way it points, then falls behind. The flame is bent to follow it. */
-let trail = [], flying = 0, thrust = 0, lastX = null;
+/* A rocket's exhaust: gas leaves the engine the way it points, then falls behind. The flame is bent to follow it. */
+let flying = 0, thrust = 0; for (const r of fleet) { r.trail = []; r.lean = 0; r.lastX = null; r.seen = 0; }
 /** How far sideways the gas lies a third, two thirds and all the way down the flame. */
-function drag(x, y, nozzle, long, dt) {
-  const out = H * (.62 + flying * .25 + Math.max(0, thrust) * .4), slow = Math.exp(-dt * 2.2);
+function drag(o, x, y, nozzle, long, dt) {
+  const out = H * (.62 + flying * .25 + Math.max(0, thrust) * .4), slow = Math.exp(-dt * 2.2), trail = o.trail;
   for (const q of trail) { q[0] += q[3] * dt; q[1] += q[4] * dt; q[3] *= slow; q[2] += dt; }
-  trail.unshift([x, y, 0, -Math.sin(lean) * out, Math.cos(lean) * out]); while (trail.length > 2 && (trail[trail.length - 1][2] > 1.2 || trail.length > 150)) trail.pop();
-  const side = [], cos = Math.cos(lean), sin = Math.sin(lean); let k = 0, was = [0, 0];
+  trail.unshift([x, y, 0, -Math.sin(o.lean) * out, Math.cos(o.lean) * out]); while (trail.length > 2 && (trail[trail.length - 1][2] > 1.2 || trail.length > 150)) trail.pop();
+  const side = [], cos = Math.cos(o.lean), sin = Math.sin(o.lean); let k = 0, was = [0, 0];
   for (const part of [1, 2, 3]) { const want = long * part / 3; for (; k < trail.length; k++) { const dx = trail[k][0] - x, dy = trail[k][1] - y, here = [dx * cos + dy * sin, -dx * sin + dy * cos]; if (here[1] >= want) { const u = (want - was[1]) / (here[1] - was[1] || 1); side.push(mix(was[0], here[0], u)); break; } was = here; } if (side.length < part) side.push(was[0]); }
   return side.map(v => clamp(v / nozzle, -4, 4));
+}
+/** A rocket under way: it leans into its own turns and drags its own flame. */
+function craft(c, r, x, y, tall, slot, push, time, dt, now) {
+  if (now - r.seen > 200) { r.trail = []; r.lastX = null; r.lean = 0; } r.seen = now;
+  const across = r.lastX === null || still ? 0 : (x - r.lastX) / Math.max(dt, .008) / W; r.lastX = x; r.lean = mix(r.lean, clamp(across * (1 + flying * .7), -.5, .5), 1 - Math.exp(-dt * 6));
+  const u = tall / 1500, e = r.engines.reduce((a, b) => b[2] > a[2] ? b : a), ex = (e[0] - 450) * u, ey = (e[1] - 508) * u, cos = Math.cos(r.lean), sin = Math.sin(r.lean);
+  if (fire) fire.paint(FLIGHT[slot], r, still ? 1 : time % 600, 3 + slot, still ? [0, 0, 0] : drag(r, x + ex * cos - ey * sin, y + ex * sin + ey * cos, e[2] * u, reach(e[2]) * u * push, dt));
+  rocket(c, r, x, y, tall, r.lean, push, time, FLIGHT[slot]);
+}
+
+/* The flight is a relay. You leave in the Classic; every few places you catch up with the next rocket, take it over, and the one you were in drops away. */
+const RELAY = [['classic', 0], ['s1-titan', 2.5], ['s1-eclipse', 5.5], ['s1-nova', 8.5], ['s1-vanguard', 11.5], ['s1-nova-v2', 14.5], ['s1-avalanche', 17.5], ['s1-stellaris', 20.5]].map(([k, from]) => ({ r: by(k), from }));
+let pilot = lead;
+
+/* Rocks. Small ones pass behind you, and now and then a big blurred one goes by close to the glass. */
+const RUBBLE = Array.from({ length: 24 }, (_, i) => ({ i, y: 2, on: false })), CLOSE = [0, 1].map(i => ({ i, y: 2, on: false, wait: 2 + i * 4 }));
+function rubble(c, dt, rush, laneX, many) {
+  if (!loose[0].naturalWidth) return; const go = (.13 + rush * .32) * dt;
+  for (const q of RUBBLE) {
+    if (q.on) { q.y += go * (.5 + q.z * 1.5); q.x += q.drift * dt; q.a += q.spin * dt; if (q.y > 1.2 || q.y < -.4) q.on = false; }
+    if (!q.on) { if (q.i >= many) continue; q.z = Math.random() ** 1.6; q.kind = Math.random() * (many > 11 ? 8 : 7) | 0; do q.x = Math.random() * 1.1 - .05; while (q.z > .35 && Math.abs(q.x - laneX) < (narrow ? .17 : .1) || !narrow && q.z > .12 && q.x > .02 && q.x < .4); q.y = rush < -.2 ? 1.15 : -.15 - Math.random() * 1.1; q.a = Math.random() * 6; q.spin = (Math.random() - .5) * .7; q.drift = (Math.random() - .5) * .025; q.on = true; continue; }
+    const s = H * mix(.022, narrow ? .075 : .1, q.z); c.save(); c.globalAlpha = clamp(flying * 1.6, 0, 1); c.translate(q.x * W - shift * q.z, q.y * H); c.rotate(q.a); c.drawImage(loose[0], q.kind % 4 * 260, (q.kind >> 2) * 260, 260, 260, -s / 2, -s / 2, s, s); c.restore();
+  }
+}
+function closeBy(c, dt, rush) {
+  if (!loose[1].naturalWidth) return;
+  for (const q of CLOSE) {
+    if (!q.on) { if ((q.wait -= dt * (1 + Math.abs(rush) * 2)) > 0 || flying < .6) continue; q.on = true; q.y = -.45; q.x = q.i ? 1.0 + Math.random() * .05 : -.04 - Math.random() * .05; q.size = .3 + Math.random() * .26; q.a = Math.random() * 6; q.kind = Math.random() * 3 | 0; }
+    q.y += (.55 + rush * .7) * dt; q.a += dt * .25; if (q.y > 1.5 || q.y < -.6) { q.on = false; q.wait = 3 + Math.random() * 5; continue; }
+    const s = q.size * H * (narrow ? .6 : 1); c.save(); c.globalAlpha = flying * .92; c.translate(q.x * W - shift * 2.4, q.y * H); c.rotate(q.a); c.drawImage(loose[1], q.kind * 560, 0, 560, 560, -s / 2, -s / 2, s, s); c.restore();
+  }
+}
+/* What the air is doing: wind on Venus, a flare on Mercury, ice farther out, and the pulsar's beams sweeping the whole sky. */
+const GRIT = Array.from({ length: 60 }, () => [Math.random(), Math.random(), Math.random()]);
+function weather(c, time, near0) {
+  const soft = (x, y, r, colour, a) => { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, colour); g.addColorStop(1, colour + '00'.slice(0, 9 - colour.length)); c.globalAlpha = a; c.fillStyle = g; c.fillRect(0, 0, W, H); };
+  c.save(); c.globalCompositeOperation = 'lighter'; let s;
+  if (s = near0(2)) { c.lineCap = 'round'; c.strokeStyle = '#ffc477'; for (const [a, b, z] of GRIT) { const x = ((a + time * (.1 + z * .3)) % 1.3 - .15) * W, y = (b + Math.sin(time * .5 + a * 9) * .01) * H, l = W * (.05 + z * .13); c.globalAlpha = s * (.05 + z * .2); c.lineWidth = .8 + z * 1.6; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + l / 2, y + 7 * z, x + l, y + 3 * z); c.stroke(); } }
+  if (s = near0(3)) { const beat = .55 + .45 * Math.sin(time * .9) ** 2; soft(W * .98, -H * .08, H * 1.25, '#ffb056', s * beat * .62); soft(W * .98, -H * .08, H * .5, '#fff1cf', s * beat * .7); }
+  if (s = near0(16)) soft(W * (narrow ? .5 : LOOK[16].x), H * .42, H * 1.2, '#4d8dff', s * (.26 + .05 * Math.sin(time * 9)));
+  for (const [i, colour] of [[7, '#f2e6c4'], [9, '#a9c8ff'], [10, '#d5ecff'], [12, '#bfe0ff'], [5, '#d9c3a4']]) if (s = near0(i)) { c.fillStyle = colour; for (const [a, b, z] of GRIT) { c.globalAlpha = s * (.25 + z * .6) * (.6 + .4 * Math.sin(time * 3 + a * 40)); const r = .6 + z * 1.7; c.beginPath(); c.arc(((a + time * .008 * (z - .5)) % 1) * W, ((b + time * (.05 + z * .16)) % 1) * H, r, 0, 7); c.fill(); } }
+  if (s = near0(15)) { const x = (narrow ? .5 : LOOK[15].x) * W, y = (narrow ? .5 : .42) * H - (seat - 15) * -H, long = Math.hypot(W, H) * 1.1; c.translate(x, y); c.rotate(time * .55); for (const way of [1, -1]) { const g = c.createLinearGradient(0, 0, long * way, 0); g.addColorStop(0, '#e8faff'); g.addColorStop(.12, '#8fd8ff99'); g.addColorStop(1, '#4fb0ff00'); c.fillStyle = g; for (const [w, a] of [[.12, .2], [.05, .3], [.014, .7]]) { c.globalAlpha = s * a; c.beginPath(); c.moveTo(0, 0); c.lineTo(long * way, -long * w); c.lineTo(long * way, long * w); c.fill(); } } }
+  c.restore();
 }
 
 function frame(now) {
@@ -127,18 +183,31 @@ function frame(now) {
   const raw = clamp((top - vTop) / vLen * N, 0, N - .001), step = Math.floor(raw), part = raw - step;
   const now0 = clamp(part < .3 ? step - 1 + ease((part + .3) / .6) : part > .7 ? step + ease((part - .7) / .6) : step, 0, N - 1);
   const place = Math.round(clamp(now0, 0, N - 1)), before = top < vTop - H * .15, after = clamp((top - vTop - vLen) / (H * .7), 0, 1);
+  /* What you see follows the scroll a moment behind, so a flick of the wheel is a flight and not a jump. */
+  seat = still ? now0 : mix(seat, now0, 1 - Math.exp(-dt * 6)); run = still ? raw : mix(run, raw, 1 - Math.exp(-dt * 3.6));
   fetchNear(place);
-  const home = clamp((top - jTop + H * .8) / (H * .6), 0, 1); if (home > 0) fetchOne(21);
-  pics.forEach((im, i) => {
-    if (home > 0 && i === 21) { im.style.opacity = (home * .75).toFixed(3); im.style.transform = `translate3d(${(narrow ? 0 : -.14 * W) + steer * -14}px,${-.2 * H}px,0) scale(1)`; return; }
-    const d = i - now0;
-    if (Math.abs(d) >= 1 || after >= 1 && i !== N - 1) { if (im.style.opacity !== '0') im.style.opacity = '0'; return; }
-    let y = -d * H * 1.02, s = 1 - Math.abs(d) * .3, o = clamp(1.25 - Math.abs(d) * 1.35, 0, 1), x = steer * -14;
-    if (i === 0) { const low = 1 - ease(clamp((top - vTop * .25) / (vTop * .95), 0, 1)); y += low * H * (narrow ? .5 : .62); s *= 1 + low * (narrow ? .75 : .95); x += low * (narrow ? 0 : -.14 * W); }
-    y -= -after * H * .8; o *= 1 - after;
-    im.style.opacity = o.toFixed(3); im.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) scale(${(s / (GROWN[i] || 1)).toFixed(4)})`;
+  const home = clamp((top - jTop + H * .8) / (H * .6), 0, 1), leak = (raw - .5 - now0) * .1, breathe = still ? 0 : Math.sin(time * .23); if (home > 0) fetchOne(21);
+  bodies.forEach((im, i) => {
+    if (!im) return; const d = i - seat - leak, l = LOOK[i];
+    if (Math.abs(i - seat) >= 1.02 || after >= 1) { if (im.style.visibility !== 'hidden') im.style.visibility = 'hidden'; return; }
+    /* It comes down from above the screen, passes, and goes out below. Solid the whole way. */
+    const X = narrow ? .5 + (l.x - .7) * .9 : l.x, Y = l.y + (narrow ? .1 : 0), tall = (im.tall || W) / GROWN(i); let x = X * W + steer * -26, y = Y * H + breathe * H * .012, s = 1.04 - d * .08;
+    y -= d > 0 ? d * (Y * H + tall * .56) : d * (H - Y * H + tall * .56);
+    if (i === 0) { const low = 1 - ease(clamp((top - vTop * .25) / (vTop * .95), 0, 1)); y += low * H * (narrow ? .5 : .8); s *= 1 + low * (narrow ? .4 : .42); x += low * (.5 - X) * W; }
+    const turn = (l.turn || 0) + (l.spin && !still ? time * 31.5 : 0) + d * (l.turn ? 14 : 5);
+    im.style.visibility = 'visible'; im.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) rotate(${turn.toFixed(2)}deg) scale(${(s / GROWN(i)).toFixed(4)})`;
   });
-  $('tint').style.background = `radial-gradient(circle at ${narrow ? 50 : 64}% 42%, ${TINTS[place]}, transparent 72%)`; $('tint').style.opacity = before ? .25 : .55 * (1 - after);
+  backs.forEach((im, i) => {
+    if (!im) return; const d = i - seat - leak, last = i === 21 && home > 0, o = last ? home * .65 : clamp(1.5 - Math.abs(i - seat) * 1.6, 0, 1) * (1 - after);
+    if (o <= 0) { if (im.style.visibility !== 'hidden') im.style.visibility = 'hidden'; return; }
+    im.style.visibility = 'visible'; im.style.opacity = o.toFixed(3);
+    im.style.transform = last ? `translate3d(${(steer * -14 - (narrow ? 0 : W * .06)).toFixed(1)}px,${(-.2 * H).toFixed(1)}px,0) scale(1.3)` : LOOK[i].back === 'wall' ? `translate3d(${(steer * -20).toFixed(1)}px,${(-d * H * 1.2).toFixed(1)}px,0) scaleY(${(1.15 + breathe * .1).toFixed(3)})` : `translate3d(${(steer * -20).toFixed(1)}px,${(-d * H * .11 + breathe * 8).toFixed(1)}px,0) scale(${(1.06 + breathe * .012).toFixed(4)})`;
+  });
+  const here = i => clamp(1.25 - Math.abs(seat - i) * 1.9, 0, 1) * (before ? 0 : 1 - after);
+  for (const [id, i, src] of [['aurora', 8, 'aurora.webp'], ['dust', 4, 'dust.webp']]) { const im = $(id), s = here(i); if (Math.abs(seat - i) < 3 && !im.getAttribute('src')) im.src = FOLDER + src; im.style.opacity = s.toFixed(3); if (s > 0) im.style.transform = i === 8 ? `translate3d(0,${(((still ? .5 : time * .085) % 1 * 1.9 - .75) * H).toFixed(1)}px,0)` : `translate3d(${(still ? -12 : -12.5 + Math.sin(time * .16) * 12).toFixed(2)}%,0,0)`; }
+  /* The colour of the sky, all of it. */
+  const a0 = LOOK[Math.floor(seat)].sky, b0 = LOOK[Math.min(N - 1, Math.ceil(seat))].sky, f0 = seat % 1, tone = [1, 3, 5].map(k => Math.round(mix(parseInt(a0.slice(k, k + 2), 16), parseInt(b0.slice(k, k + 2), 16), f0) / 2) * 2).join(' ');
+  if (tone !== hue) { hue = tone; $('tint').style.background = `radial-gradient(ellipse 120% 105% at 62% 34%, rgb(${tone} / .72), rgb(${tone} / .36) 52%, rgb(${tone} / .15))`; } $('tint').style.opacity = (before ? .3 : mix(.95, .16, after)).toFixed(3);
   if (place !== shown) { shown = place; $('count').textContent = `${place + 1} of ${N}`; $('name').textContent = PLACES[place][0]; $('line').textContent = PLACES[place][1]; dots.forEach((a, i) => { a.className = i === place ? 'now' : i < place ? 'been' : ''; }); }
   $('card').style.opacity = before ? 0 : 1 - clamp(Math.abs(now0 - place) * 3.2 - .25, 0, 1);
   $('rail').classList.toggle('on', top > vTop - H * .3 && top < vTop + vLen + H * .2);
@@ -154,51 +223,86 @@ function frame(now) {
 
   /* The rocket: over Earth, up through the places, away; and back for the last page. */
   const inJoin = top > jTop - H * .55, mid = after > .02 && !inJoin;
-  const goal = inJoin ? narrow ? { x: .5, y: Math.min(.19, (headTop - top) / H - .145), tall: .19 } : { x: .5, y: .21, tall: .36 } : mid ? { x: narrow ? .5 : .64, y: -.6, tall: .34 } : before ? { x: .5, y: narrow ? .55 : .6, tall: narrow ? .36 : .5 } : { x: narrow ? .5 : .64, y: narrow ? .64 : .64, tall: narrow ? .32 : .4 };
+  const goal = inJoin ? narrow ? { x: .5, y: Math.min(.19, (headTop - top) / H - .145), tall: .19 } : { x: .5, y: .21, tall: .36 } : mid ? { x: narrow ? .5 : .66, y: -.6, tall: .24 } : before ? { x: .5, y: narrow ? .55 : .6, tall: narrow ? .36 : .5 } : { x: narrow ? .5 : .67, y: narrow ? .7 : .68, tall: narrow ? .19 : .235 };
   if (inJoin && at.y < -.4 && speed >= 0) { at.y = 1.3; at.x = .5; }
   /* Through the places it corkscrews: out to one side of each, across in front of the next gap, back behind the one after. It climbs when you hurry. */
   const inside = !before && !inJoin && !mid; flying = still ? 0 : mix(flying, inside ? 1 : 0, 1 - Math.exp(-dt * 3)); thrust = mix(thrust, rush, 1 - Math.exp(-dt * 4));
   if (inside && !still) {
-    const turn = (raw - .5) * Math.PI, side = Math.cos(turn), near0 = Math.sin(turn), wide = ease(clamp(raw / 1.1, 0, 1)), reach = (side > 0 ? (narrow ? .19 : .155) : (narrow ? .19 : .095)) * (.8 + .2 * Math.sin(step * 2.3));
-    goal.x += side * reach * wide; goal.y += (-.05 * near0 + .045 * Math.sin(raw * 1.7)) * wide; goal.tall *= (narrow ? .86 : .92) * (1 + .24 * near0 * wide);
+    const turn = (raw - .5) * Math.PI, side = Math.cos(turn), near0 = Math.sin(turn), wide = ease(clamp(raw / 1.1, 0, 1)), reach = (side > 0 ? (narrow ? .21 : .2) : (narrow ? .21 : .07)) * (.8 + .2 * Math.sin(step * 2.3));
+    goal.x += side * reach * wide; goal.y += (-.06 * near0 + .055 * Math.sin(raw * 1.7)) * wide; goal.tall *= 1 + .16 * near0 * wide;
   }
   const pull = still ? 1 : 1 - Math.exp(-dt * (mid ? 1.6 : inside ? 4.2 : 2.6)); for (const k of ['x', 'y', 'tall']) at[k] = mix(at[k], goal[k], pull);
   steer = still ? 0 : mix(steer, wish, 1 - Math.exp(-dt * 3.4));
   if (top > vTop + vLen) fleet.forEach(fetchRocket);
   const p = ship.getContext('2d'); p.setTransform(dpr, 0, 0, dpr, 0, 0); p.clearRect(0, 0, W, H);
-  const roam = flying * (narrow ? .06 : .046);
+  if (flying > .01 && !still) { weather(p, time, here); rubble(p, dt, rush, at.x, inside ? LOOK[place].rocks * (narrow ? .7 : 1) : 0); }
+  const roam = flying * (narrow ? .06 : .05);
   const px = (at.x + roam * (Math.sin(time * .83) + .4 * Math.sin(time * 1.9 + 1))) * W + steer * Math.min(W * .16, 190), py = (at.y + flying * (.022 * Math.sin(time * 1.21 + 2) - clamp(thrust * .035, -.07, .1))) * H + (still ? 0 : Math.sin(time * 1.3) * 5), tall = at.tall * H;
-  const across = lastX === null || still ? 0 : (px - lastX) / Math.max(dt, .008) / W; lastX = px; lean = mix(lean, clamp(across * (inside ? 1.9 : 1), -.55, .55), 1 - Math.exp(-dt * 6));
+  /* Whose turn is it? */
+  let k = 0; while (k + 1 < RELAY.length && run >= RELAY[k + 1].from) k++;
+  if (inJoin || before) pilot = lead; else if (!mid || at.y > -.4 && pilot !== lead) pilot = RELAY[k].r;
+  const next = RELAY[k + 1], far = inside && !still, push = 1 + flying * .22 + clamp(Math.abs(rush) * .25, 0, .7); for (const q of [RELAY[k + 1], RELAY[k + 2]]) if (q && run > q.from - 4) fetchRocket(q.r);
   if (at.y > -.5) {
     if (inJoin && fire) fleet.forEach((r, i) => fire.paint(PARKED[i], r, still ? 1 : time % 600, i * 1.7, [0, 0, 0]));
-    if (inJoin) wings(p, px, at.y * H, tall, lean, time, .5);
-    const u = tall / 1500, engine = lead.engines[0], ex = (engine[0] - 450) * u, ey = (engine[1] - 508) * u, push = 1 + flying * .22 + clamp(Math.abs(rush) * .25, 0, .7);
-    if (fire) fire.paint(FLIGHT, lead, still ? 1 : time % 600, 3, still ? [0, 0, 0] : drag(px + ex * Math.cos(lean) - ey * Math.sin(lean), py + ex * Math.sin(lean) + ey * Math.cos(lean), engine[2] * u, reach(engine[2]) * u * push, dt));
-    rocket(p, lead, px, py, tall, lean, push, time, FLIGHT);
+    if (inJoin) wings(p, px, at.y * H, tall, lead.lean, time, .5);
+    let ox = 0, oy = 0, size = 1; const now1 = RELAY[k], took = clamp((run - now1.from) / .8, 0, 1), way = k % 2 ? 1 : -1, beside = narrow ? .17 : .085;
+    if (far && k && took < 1) {
+      /* Just swapped: the new one settles into the lane, the old one falls behind. */
+      const e = ease(took); ox = (clamp(px + way * beside * W, W * .13, W * .87) - px) * (1 - e); oy = -.13 * H * (1 - e); size = mix(.94, 1, e);
+      const gone = took ** 1.6; craft(p, RELAY[k - 1].r, px - way * W * .16 * gone, py + H * 1.05 * gone, tall, 1, push * mix(1, .45, took), time, dt, now);
+    } else if (far && next && run > next.from - 1.5) {
+      /* Someone ahead: you're closing in. */
+      const e = 1 - (1 - clamp((run - next.from + 1.5) / 1.5, 0, 1)) ** 1.7, w2 = -way; craft(p, next.r, clamp(px + w2 * W * mix(.03, beside, e), W * .13, W * .87), py - H * mix(1.0, .13, e), tall * mix(.6, .94, e), 1, push * mix(1.25, .9, e), time + 5, dt, now);
+    }
+    craft(p, pilot, px + ox, py + oy, tall * size, 0, push * (far && took < 1 && k ? 1 + .5 * Math.sin(took * Math.PI) : 1), time, dt, now);
   }
+  if (flying > .01 && !still) closeBy(p, dt, rush);
   const cta = $('cta'), big = top < H * .7 || top > jTop - H * .4; cta.style.opacity = big ? 0 : 1; cta.style.visibility = big ? 'hidden' : 'visible';
   $('maker').style.opacity = clamp(1 - (top - H * .3) / (H * .3), 0, 1); $('maker').style.pointerEvents = top > H * .6 ? 'none' : '';
 
   if (near(flame)) {
     const f = flame.getContext('2d'), box = flame.getBoundingClientRect(); f.setTransform(dpr, 0, 0, dpr, 0, 0); f.clearRect(0, 0, box.width, box.height);
     if (fire) fleet.forEach((r, i) => fire.paint(PARKED[i], r, still ? 1 : time % 600, i * 1.7, [0, 0, 0]));
-    parked.forEach(([im, r]) => { if (!im.naturalWidth) return; const b = im.getBoundingClientRect(), u = b.width / 900; r.engines.forEach((e, i) => burn(f, b.left - box.left + e[0] * u, b.top - box.top + (e[1] - 8) * u, e[2] * u * (r === lead ? .84 : 1), Math.min(reach(e[2]), 1270 - e[1]) * u, PARKED[fleet.indexOf(r)], r, i % 2)); });
+    parked.forEach(im => { if (!im.naturalWidth) return; const r = by(im.dataset.key); const b = im.getBoundingClientRect(), u = b.width / 900; r.engines.forEach((e, i) => burn(f, b.left - box.left + e[0] * u, b.top - box.top + (e[1] - 8) * u, e[2] * u * (r === lead ? .84 : 1), Math.min(reach(e[2]), 1270 - e[1]) * u, PARKED[fleet.indexOf(r)], r, i % 2)); });
   }
   if (near(deck)) deal(dt);
-  if (!still && near($('play'))) land();
+  if (near($('play'))) { land(time, dt); badges.forEach(badge); }
   if (near(orbit)) spin(time, dt);
   if (near(map)) drawMap(time, dt);
   requestAnimationFrame(frame);
 }
-const parked = [...document.querySelectorAll('#lineup img')].map(im => [im, by(im.dataset.key)]);
+const parked = [...document.querySelectorAll('#lineup img')];
+/* Pick a rocket and it comes up off its place in the row and fills the big spot. */
+const choices = [...document.querySelectorAll('#lineup button')];
+function pick(b) {
+  const big = $('bigone'), small = b.querySelector('img'); if (b.getAttribute('aria-pressed') === 'true') return;
+  choices.forEach(o => o.setAttribute('aria-pressed', o === b)); big.dataset.key = small.dataset.key; big.src = small.currentSrc || small.src;
+  const say = $('bigname'); say.style.setProperty('--c', getComputedStyle(b).getPropertyValue('--c')); say.children[0].textContent = b.dataset.name; say.children[1].textContent = b.dataset.tier;
+  if (still) return; big.getAnimations().forEach(a => a.cancel());
+  const from = small.getBoundingClientRect(), to = big.getBoundingClientRect();
+  big.animate([{ transform: `translate(${from.left + from.width / 2 - to.left - to.width / 2}px,${from.top + from.height / 2 - to.top - to.height / 2}px) scale(${from.width / to.width})` }, { transform: 'scale(1.05)', offset: .7 }, { transform: 'none' }], { duration: 760, easing: 'cubic-bezier(.3,.8,.3,1)' });
+  say.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 300, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' });
+  if (narrow) { const r = $('lineup').getBoundingClientRect(); if (r.top < 0) scrollBy({ top: r.top - 90, behavior: 'smooth' }); }
+}
+choices.forEach(b => { b.onclick = () => pick(b); });
 const near = el => { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < H; };
 
-/* The two phones swing in from either side as their section scrolls up, and drift apart a little as it leaves. */
-const [far1, near1] = $('phones').children;
-function land() {
-  const b = $('phones').getBoundingClientRect(), e = 1 - (1 - clamp((H - b.top) / (H * .82), 0, 1)) ** 2.4, off = clamp(-b.top / H, 0, 1);
-  far1.style.transform = `translate(${mix(-95, 9, e).toFixed(2)}%,${(mix(46, -5, e) - off * 12).toFixed(2)}%) rotateY(${mix(68, 11, e).toFixed(2)}deg) rotateZ(${mix(-20, 0, e).toFixed(2)}deg) scale(${mix(.7, .9, e).toFixed(3)})`;
-  near1.style.transform = `translate(${mix(14, 0, e).toFixed(2)}%,${(mix(120, 3, e) + off * 10).toFixed(2)}%) rotateY(${mix(-62, -9, e).toFixed(2)}deg) rotateZ(${mix(-16, 0, e).toFixed(2)}deg)`;
+/* The two phones fly in while you watch: the first tumbles in from the left, the second sweeps past close to you and swings in behind it. Then they hang there and sway. */
+const [far1, near1] = $('phones').children, arrive = t => 1 - (1 - t) ** 3, settle = t => { const c1 = 1.25, u = t - 1; return 1 + (c1 + 1) * u ** 3 + c1 * u * u; }; let came = 0;
+function land(time, dt) {
+  const play = $('play'), b = play.getBoundingClientRect(), p = narrow ? clamp((H * .74 - $('phones').getBoundingClientRect().top) / (H * .5), 0, 1) : clamp((H * .32 - b.top) / (H * .32 + (b.height - H) * .72), 0, 1);
+  came = still ? 1 : mix(came, p, 1 - Math.exp(-dt * 7)); const a = clamp(came / .66, 0, 1), c = clamp((came - .3) / .7, 0, 1), A = settle(a), C = settle(c), swing = still ? 0 : arrive(came), sway = Math.sin(time * .7) * swing, bob = Math.sin(time * .9 + 1) * swing, look = steer * 7 * swing;
+  far1.style.transform = `translate3d(${mix(-150, -3, A).toFixed(2)}%,${(mix(70, -5, A) + Math.sin(a * Math.PI) * (narrow ? -8 : -34) + bob * .9).toFixed(2)}%,0) rotateX(${mix(38, 0, A).toFixed(2)}deg) rotateY(${(mix(-200, 11, arrive(a)) + sway * 3 + look).toFixed(2)}deg) rotateZ(${mix(-52, 0, A).toFixed(2)}deg) scale(${mix(.42, .9, A).toFixed(3)})`;
+  near1.style.transform = `translate3d(${(mix(190, 0, C) - Math.sin(c * Math.PI) * 26).toFixed(2)}%,${(mix(105, 3, C) - bob).toFixed(2)}%,0) rotateX(${mix(-30, 0, C).toFixed(2)}deg) rotateY(${(mix(150, -9, arrive(c)) - sway * 3 + look).toFixed(2)}deg) rotateZ(${mix(46, 0, C).toFixed(2)}deg) scale(${mix(1.75, 1, C).toFixed(3)})`;
+  far1.style.opacity = clamp(a * 7, 0, 1); near1.style.opacity = clamp(c * 7, 0, 1);
+}
+/* Each film uses three power-ups. When one goes off, its name lands on the phone. */
+const USES = [[[.73, 2, 'Burns through every loose rock ahead'], [3.1, 0, 'Five seconds where nothing can hurt you'], [9.13, 10, 'Breaks the rocks around you to bits']], [[.73, 7, 'Chases down the nearest rock'], [3.5, 15, 'A pulsar’s beam, straight down your lane'], [9.5, 14, 'A flash that boils small rocks away']]];
+const badges = [far1, near1].map((f, i) => ({ film: f.querySelector('video'), tag: f.querySelector('figcaption'), uses: USES[i], on: -2 }));
+function badge(b) {
+  let k = -1; b.uses.forEach((u, i) => { if (b.film.currentTime >= u[0]) k = i; }); if (still) k = 0; if (k === b.on) return; b.on = k; if (k < 0) { b.tag.className = ''; return; }
+  const [, n, line] = b.uses[k]; b.tag.style.setProperty('--c', POWERS[n][3]); b.tag.innerHTML = `<img src="${FOLDER}p${n}.webp" alt=""><span><b>${POWERS[n][0]}</b>${line}</span>`; b.tag.className = 'on';
+  if (!still) b.tag.animate([{ transform: 'translate(-50%,24px) scale(.5)', opacity: 0 }, { transform: 'translate(-50%,-6px) scale(1.07)', opacity: 1, offset: .6 }, { transform: 'translate(-50%,0)' }], { duration: 520, easing: 'ease-out' });
 }
 
 /* The game's screens, dealt out like cards around the one you're looking at. */
@@ -305,11 +409,11 @@ hold(0);
 if (!still) setInterval(() => { if (near($('orbit')) && performance.now() - touched > 7000) hold((held + 1) % 23); }, 2600);
 
 /* One true thing at a time, from the places and the constellations. */
-const FACTS = [16, 2, 6, 4, 17, 10, 19, 8, 13, 7, 0, 22]; let told = 0;
-const LEARN = { 13: 'One lap around the galaxy takes the Sun about 230 million years.' };
-function tell() { const i = FACTS[told]; $('bigfact').textContent = LEARN[i] || PLACES[i][2]; show($('factpic'), i, Math.min(H * 1.04, W * (narrow ? 1.2 : .7))); }
+const FACTS = [[7, 'A six-sided jet stream spins around Saturn’s north pole.'], [16, 'A neutron star packs more than the Sun’s mass into a ball about 20 km wide.'], [2, 'The surface of Venus is hot enough to melt lead.'], [17, 'For a few weeks, a supernova can outshine its entire galaxy.'], [1, 'The Moon has quakes too, and some shake for many minutes.'], [21, 'The Milky Way is pulling a smaller galaxy apart right now.'],
+  [15, 'The fastest known pulsar spins 716 times a second.'], [14, 'Our Sun probably formed in a crowded nursery much like the Orion Nebula.'], [4, 'A day on Mars is called a sol. It’s about 40 minutes longer than ours.'], [9, 'Neptune’s moon Triton has geysers that shoot out nitrogen gas.'], [19, 'A black hole ten times the Sun’s mass would be only about 60 km across.'], [8, 'The moons of Uranus are named after characters from Shakespeare and Alexander Pope.']]; let told = 0;
+function tell() { const [i, fact] = FACTS[told], im = $('factpic'), l = LOOK[i]; $('bigfact').textContent = fact; im.className = l.back ? 'whole-sky' : ''; l.back ? back(im, l.back) : body(im, i, Math.min(H * 1.04, W * .7)); }
 $('another').onclick = () => { const s = $('learn'); s.classList.add('out'); setTimeout(() => { told = (told + 1) % FACTS.length; tell(); s.classList.remove('out'); }, still ? 0 : 320); };
-new IntersectionObserver((es, o) => { if (es.some(e => e.isIntersecting)) { tell(); o.disconnect(); } }, { rootMargin: '600px' }).observe($('learn')); $('bigfact').textContent = PLACES[16][2];
+new IntersectionObserver((es, o) => { if (es.some(e => e.isIntersecting)) { tell(); o.disconnect(); } }, { rootMargin: '600px' }).observe($('learn')); $('bigfact').textContent = FACTS[0][1];
 
 /* Films play only while they are on screen. */
 const films = new IntersectionObserver(es => es.forEach(e => { if (still) return; e.isIntersecting ? e.target.play().catch(() => {}) : e.target.pause(); }), { rootMargin: '150px' });

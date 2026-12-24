@@ -1,145 +1,121 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Space Voyage · MundaneApps</title>
-  <meta name="description" content="Fly through 23 space regions in Space Voyage, an arcade rocket game by MundaneApps. Ages 13+. Preparing for Android closed testing.">
-  <meta name="theme-color" content="#35617a">
-  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
-  <link rel="canonical" href="https://mundaneapps.com/games/space-voyage">
-  <meta property="og:title" content="Space Voyage · MundaneApps">
-  <meta property="og:description" content="Fly through 23 space regions in Space Voyage, an arcade rocket game by MundaneApps. Ages 13+. Preparing for Android closed testing.">
-  <meta property="og:url" content="https://mundaneapps.com/games/space-voyage">
-  <meta property="og:image" content="https://mundaneapps.com/assets/games/space-voyage-icon.png">
-  <script src="/theme-init.js"></script>
-  <link rel="stylesheet" href="/style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Space Voyage: how far can you fly?</title>
+<meta name="description" content="Leave Earth and fly up through 23 regions of space, from the Moon to the void between galaxies. A one-thumb rocket game for Android, now in closed testing.">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://mundaneapps.com/games/space-voyage/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Space Voyage: how far can you fly?">
+<meta property="og:description" content="Leave Earth and fly up through 23 regions of space, from the Moon to the void between galaxies. A one-thumb rocket game for Android, now in closed testing.">
+<meta property="og:url" content="https://mundaneapps.com/games/space-voyage/">
+<meta property="og:image" content="https://mundaneapps.com/assets/og/og-space-voyage.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#03060d">
+<link rel="stylesheet" href="/assets/games/space-voyage/site.css">
+<noscript><style>.voyage{height:auto;padding:60px 24px}.card,.rail{display:none}.reader{position:static;width:auto;height:auto;clip-path:none;line-height:1.9}</style></noscript>
 </head>
-<body class="theme-org">
-  <header class="site-header">
-    <nav>
-      <a class="brand" href="/">
-        <span class="brand-mark" aria-hidden="true"></span>
-        <span class="brand-name">Mundane<b>Apps</b></span>
-      </a>
-      <div class="nav-cluster">
-        <div class="nav-links" id="nav-links">
-          <div class="nav-item">
-            <button class="nav-trigger" aria-haspopup="true" aria-expanded="false">
-              Apps
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
-            </button>
-            <div class="mega" role="menu">
-              <a class="product-tile" href="/headsup" role="menuitem">
-                <img src="/assets/heads-up-icon.png" alt="HeadsUp app icon" width="44" height="44">
-                <div>
-                  <strong>HeadsUp</strong>
-                  <span>Get a HeadsUp while there’s still time.</span>
-                </div>
-              </a>
-              <a class="product-tile" href="/island" role="menuitem">
-                <img src="/assets/island/island-icon.png" alt="Island app icon" width="44" height="44">
-                <div>
-                  <strong>Island</strong>
-                  <span>Your Mac’s notch, put to work.</span>
-                </div>
-              </a>
-              <a class="mega-note" href="/#circle" role="menuitem">More on the way. Help us choose what's next &rarr;</a>
-            </div>
-          </div>
-          <div class="nav-item">
-            <button class="nav-trigger" aria-haspopup="true" aria-expanded="false">
-              Games
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
-            </button>
-            <div class="mega" role="menu">
-              <a class="product-tile game-nav-tile" href="/games/space-voyage" role="menuitem">
-                <img src="/assets/games/space-voyage-icon.png" alt="Space Voyage game icon" width="44" height="44">
-                <div><strong>Space Voyage</strong><span>One rocket. A long way from Earth.</span></div>
-              </a>
-              <div class="product-tile product-tile-coming" role="menuitem" aria-disabled="true">
-                <span class="product-coming-icon" aria-hidden="true">+</span>
-                <div><strong>Rotate</strong><span>Coming soon</span></div>
-              </div>
-              <a class="mega-note" href="/games" role="menuitem">Explore all games &rarr;</a>
-            </div>
-          </div>
-          <a href="/about">About us</a>
-          <a href="/support">Support</a>
-        </div>
-        <button class="nav-toggle" aria-label="Menu" aria-expanded="false" aria-controls="nav-links">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-        </button>
-      </div>
-    </nav>
-  </header>
-  <main id="main-content">
-<section><div class="shell">
-<div class="doc-nav"><a href="/games">← Games</a></div>
-<div class="game-feature">
-<div class="game-feature-copy">
-<div class="product-brand"><img src="/assets/games/space-voyage-icon.png" alt="" width="56" height="56"><span>MundaneApps</span></div>
-<h1>Space Voyage</h1><p class="lede">How far can you fly?</p>
-<p>Launch from Earth, dodge the rocks, and keep your fuel topped up. There are 23 regions between home and the intergalactic void, and each one throws something new at you.</p>
-<p>Fly a single region to finish its objectives, or set off on an expedition and race other pilots each week. Along the way, collect rockets, upgrade your ship, and light up all 88 constellations. You only need one thumb.</p>
-<p>Play as a guest, or sign in with Google to back up your progress and join the leaderboard.</p>
-<p class="game-details">Android · Intended for ages 13+ · Contains ads and optional in-app purchases</p>
-<p><strong>Preparing for closed testing.</strong> The game is not yet publicly available. We'll share how to join when the test is live.</p>
-<a class="btn btn-primary" href="mailto:info@mundaneapps.com?subject=Space%20Voyage%20testing">Ask about testing</a>
+<body>
+<a class="skip" href="#play">Skip the flight</a>
+<div class="sky" aria-hidden="true">
+  <div class="tint" id="tint"></div>
+  <canvas id="stars"></canvas>
+  <div id="places"></div>
+  <canvas id="ship"></canvas>
+  <span id="tag"></span>
 </div>
-<figure class="game-preview"><img src="/assets/games/space-voyage-home-2026-12.webp" alt="Space Voyage home screen: the Classic rocket in front of Jupiter, with the launch button and the Orion constellation" width="540" height="1206" fetchpriority="high"><figcaption>In-game capture. Test builds may change.</figcaption></figure>
-</div>
-</div></section>
-<section><div class="shell game-reading"><h2>Before you launch</h2>
-<p>You may see an ad between some flights, and you can choose to watch one to continue a flight that has ended. Crystal packs are optional, and Google Play handles the payment. You don't need an account to play, but Google's ad service still processes some device and ad data.</p>
-<p>Space Voyage is for players aged 13 and older. That is our own guidance, not the store's content rating. Test versions can have bugs, and your progress may be changed or reset, so keep that in mind before you buy anything while testing.</p>
-<h2>Your data and your choices</h2><p>See what the game stores, what other players can see, and how ads and purchases work. You can also ask us to delete your account without reinstalling the game.</p><nav class="game-links" aria-label="Space Voyage information"><a href="/games/space-voyage/privacy">Privacy policy</a><a href="/games/space-voyage/delete-account">Delete account</a><a href="/games/space-voyage/terms">Game terms</a><a href="mailto:info@mundaneapps.com?subject=Space%20Voyage%20support">Contact support</a></nav>
-</div></section>
-  </main>
-  <footer class="site-footer">
-    <div class="footer-grid">
-      <div class="footer-brand">
-        <a class="brand" href="/">
-          <span class="brand-mark" aria-hidden="true"></span>
-          <span class="brand-name">Mundane<b>Apps</b></span>
-        </a>
-        <p>Quiet, privacy-first apps that come in handy every day.</p>
-        <p style="margin-top:10px"><a href="/#circle">Join the Mundane Circle →</a></p>
-        <nav class="footer-socials" aria-label="MundaneApps social links">
-          <a class="footer-social-link footer-social-discord" href="https://discord.gg/xRrQYTbXJG" target="_blank" rel="noopener noreferrer" aria-label="Join MundaneApps on Discord" title="Discord"></a>
-          <a class="footer-social-link footer-social-instagram" href="https://www.instagram.com/mundaneapps/" target="_blank" rel="noopener noreferrer" aria-label="Follow MundaneApps on Instagram" title="Instagram"></a>
-          <a class="footer-social-link footer-social-twitter" href="https://x.com/mundaneapps" target="_blank" rel="noopener noreferrer" aria-label="Follow MundaneApps on X" title="X (Twitter)"></a>
-        </nav>
-      </div>
-      <div class="footer-cols">
-        <div class="footer-col">
-          <h4>Apps</h4>
-          <a href="/headsup">HeadsUp</a>
-          <a href="/island">Island</a>
-        </div>
-        <div class="footer-col">
-          <h4>Games</h4>
-          <a href="/games">All games</a>
-          <a href="/games/space-voyage">Space Voyage</a>
-        </div>
-        <div class="footer-col">
-          <h4>Company</h4>
-          <a href="/about">About us</a>
-          <a href="/support">Support</a>
-          <a href="mailto:info@mundaneapps.com">info@mundaneapps.com</a>
-        </div>
-        <div class="footer-col">
-          <h4>Legal</h4>
-          <a href="/privacy">Privacy</a>
-          <a href="/terms">Terms</a>
-          <a href="/delete-account">Delete account</a>
-        </div>
-      </div>
+
+<header class="top">
+  <a class="maker" id="maker" href="/">MundaneApps</a>
+  <a class="pill small" id="cta" href="#join">Join the test</a>
+</header>
+
+<main>
+  <section class="hero" id="hero">
+    <h1><span>Space</span><span>Voyage</span></h1>
+    <p>How far can you fly?</p>
+    <div class="hero-foot">
+      <a class="pill" href="#join">Join the test</a>
+      <a class="down" href="#voyage">or leave Earth now<i aria-hidden="true"></i></a>
     </div>
-    <div class="footer-bottom">
-      <span>© 2026 MundaneApps. All rights reserved.</span>
+  </section>
+
+  <section class="voyage" id="voyage" aria-label="The 23 regions, from Earth to the Intergalactic Void">
+    <div class="card" id="card" aria-hidden="true"><p class="count" id="count"></p><h2 id="name"></h2><p class="line" id="line"></p><p class="fact" id="fact"></p></div>
+    <nav class="rail" id="rail" aria-label="Regions"></nav>
+    <ol class="reader" id="reader"></ol>
+  </section>
+
+  <section class="play" id="play">
+    <div class="phones">
+      <figure class="phone back"><video src="/assets/games/space-voyage/film-a.mp4" poster="/assets/games/space-voyage/film-a.jpg" muted loop playsinline preload="none" aria-label="Flying the Titan through a supernova"></video></figure>
+      <figure class="phone"><video src="/assets/games/space-voyage/film-b.mp4" poster="/assets/games/space-voyage/film-b.jpg" muted loop playsinline preload="none" aria-label="Flying past the aurora on Uranus"></video></figure>
     </div>
-  </footer>
-  <script src="/main.js" defer></script>
+    <div class="words">
+      <h2>You fly it with one thumb.</h2>
+      <p>Take on one region and finish its goals. Or set off on an expedition from Earth and see where it ends.</p>
+      <p>Every week, your five best expeditions are added up and raced against other pilots.</p>
+    </div>
+  </section>
+
+  <section class="powers" id="powers">
+    <div class="orbit" id="orbit" role="group" aria-label="The 23 power-ups"><div class="core"><img id="pimg" alt=""><h3 id="pname"></h3><p id="pline"></p><p class="from" id="pfrom"></p></div></div>
+    <div class="words"><h2>Every place hands you something.</h2><p>There are 23 power-ups, one from each region. Pick what to bring, and tap it the moment you need it.</p></div>
+  </section>
+
+  <section class="hangar" id="hangar">
+    <div class="words"><h2>Pick your rocket.</h2><p>They all fly the same, so choose the one you like. It’ll fly this page with you.</p></div>
+    <div class="stand" id="stand"><canvas id="flame"></canvas><img id="big" alt=""></div>
+    <div class="plate"><h3 id="rname"></h3><p id="rstory"></p></div>
+    <div class="shelf" id="shelf" role="group" aria-label="Rockets"></div>
+  </section>
+
+  <section class="night" id="night">
+    <canvas id="map" aria-hidden="true"></canvas>
+    <div class="words"><h2>Light up the whole sky.</h2><p>All 88 constellations are in the game, each star in its real place. Bring back stars from your flights and light them one at a time.</p></div>
+    <div class="found" id="found"></div>
+  </section>
+
+  <section class="learn" id="learn">
+    <img id="factpic" alt="">
+    <h2>More than 700 true things about space</h2>
+    <p class="big-fact" id="bigfact" aria-live="polite"></p>
+    <div class="learn-foot"><button type="button" class="ghost" id="another">Tell me another</button><p>They’re all inside the game, in the regions and the constellations you open up.</p></div>
+  </section>
+
+  <section class="more" id="more">
+    <h2>And there’s always a next thing.</h2>
+    <div class="strip" tabindex="0" role="group" aria-label="Pictures from the game">
+      <figure><img src="/assets/games/space-voyage/s-expedition.webp" alt="The expedition map, from Earth up to the Intergalactic Void" loading="lazy"><figcaption><b>Expeditions</b>Start from Earth or a place you’ve reached, and see how far you get.</figcaption></figure>
+      <figure><img src="/assets/games/space-voyage/s-goals.webp" alt="A paused flight at Jupiter, showing its five goals" loading="lazy"><figcaption><b>Goals and missions</b>Five goals in every region, with new missions each day and week.</figcaption></figure>
+      <figure><img src="/assets/games/space-voyage/s-orion.webp" alt="Orion with every star lit" loading="lazy"><figcaption><b>Constellations</b>Finish one and it tells you its story.</figcaption></figure>
+      <figure><img src="/assets/games/space-voyage/s-home.webp" alt="The home screen with the Classic rocket" loading="lazy"><figcaption><b>Your own ship</b>Add more shield, a bigger tank and quicker steering.</figcaption></figure>
+      <figure><img src="/assets/games/space-voyage/s-rank.webp" alt="A pilot’s page" loading="lazy"><figcaption><b>Fifteen ranks</b>Work your way up from Cadet to Celestial.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="join" id="join">
+    <h2>Fly before everyone else.</h2>
+    <p>Space Voyage is in closed testing on Android. Send us the Google account you use on your phone, and we’ll add you and reply with the link.</p>
+    <a class="pill" href="mailto:info@mundaneapps.com?subject=I%20want%20to%20test%20Space%20Voyage&amp;body=My%20Google%20account%20is%3A%20">Join the test</a>
+    <p class="small-print">Free, with ads and optional purchases. For ages 13 and up.</p>
+  </section>
+</main>
+
+<footer>
+  <nav aria-label="Space Voyage information">
+    <a href="/games/space-voyage/privacy">Privacy</a>
+    <a href="/games/space-voyage/terms">Terms</a>
+    <a href="/games/space-voyage/delete-account">Delete account</a>
+    <a href="mailto:info@mundaneapps.com?subject=Space%20Voyage%20support">Support</a>
+  </nav>
+  <p>© 2026 <a href="/">MundaneApps</a></p>
+</footer>
+<script src="/assets/games/space-voyage/data.js"></script>
+<script src="/assets/games/space-voyage/site.js"></script>
 </body>
 </html>

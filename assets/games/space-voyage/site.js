@@ -52,32 +52,57 @@ function wings(c, x, y, tall, lean, time, flat) {
 const stars = $('stars'), ship = $('ship'), flame = $('flame'), map = $('map'), deck = $('deck'), halo = $('halo');
 const field = Array.from({ length: 420 }, () => ({ x: Math.random(), y: Math.random(), z: .15 + Math.random() ** 2.2 * .85, t: Math.random() * 6 }));
 
-/** A jet: soft layers that lengthen and shiver, drawn as light. */
-function jet(c, x, y, wide, long, r, time, seed) {
+/** Smooth random waves, from -1 to 1. */
+function noise(x) { const i = Math.floor(x), f = ease(x - i); return mix(chance(i), chance(i + 1), f) * 2 - 1; }
+/** A flame. along(d) says where it is d pixels from the engine; its edges are waves that run away from the engine, so it streams and licks. */
+function burn(c, along, wide, long, r, time, seed, sparks) {
+  const N = 16, len = long * (.9 + .16 * noise(time * 8 + seed) + .1 * noise(time * 19 + seed * 3)), hot = along(0), tip = along(len);
+  const middle = [], turn = []; for (let k = 0; k <= N; k++) { const d = k / N, a = along(len * d), b = along(len * d + 3), n = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, off = wide * 1.5 * d ** 1.4 * noise(d * 2.4 - time * 5.5 + seed * 7); turn.push([-(b[1] - a[1]) / n, (b[0] - a[0]) / n]); middle.push([a[0] + turn[k][0] * off, a[1] + turn[k][1] * off]); }
   c.save(); c.globalCompositeOperation = 'lighter';
-  for (let k = 0; k < 5; k++) {
-    const q = k / 4, sway = Math.sin(time * 17 + seed + k * 2.1) * wide * .11, len = long * mix(1, .42, q) * (1 + .13 * Math.sin(time * 31 + seed * 3 + k * 1.7)), w = wide * mix(1, .4, q);
-    const g = c.createLinearGradient(0, y, 0, y + len);
-    g.addColorStop(0, (q > .5 ? r.core : r.outer) + 'c0'); g.addColorStop(.35, r.outer + '66'); g.addColorStop(1, r.outer + '00');
-    c.fillStyle = g; c.beginPath(); c.moveTo(x - w * .42, y);
-    c.bezierCurveTo(x - w, y + len * .22, x - w * .3 + sway, y + len * .6, x + sway * 1.8, y + len);
-    c.bezierCurveTo(x + w * .3 + sway, y + len * .6, x + w, y + len * .22, x + w * .42, y); c.fill();
+  const glow = wide * (5.2 + .9 * noise(time * 11 + seed)), g0 = c.createRadialGradient(hot[0], hot[1] + wide * .6, 0, hot[0], hot[1] + wide * .6, glow); g0.addColorStop(0, r.outer + '66'); g0.addColorStop(.4, r.outer + '22'); g0.addColorStop(1, r.outer + '00'); c.fillStyle = g0; c.fillRect(hot[0] - glow, hot[1] - glow, glow * 2, glow * 2.2);
+  for (let coat = 0; coat < 9; coat++) {
+    const u = coat / 8, reach = mix(1, .4, u ** .9), w = wide * mix(1.35, .3, u), colour = u > .8 ? '#ffffff' : u > .45 ? r.core : r.outer, last = Math.max(3, Math.round(N * reach));
+    const g = c.createLinearGradient(hot[0], hot[1], mix(hot[0], tip[0], reach), mix(hot[1], tip[1], reach)); g.addColorStop(0, colour + 'ff'); g.addColorStop(.45, colour + 'a0'); g.addColorStop(1, colour + '00');
+    const edge = way => { const out = []; for (let k = 0; k <= last; k++) { const d = k / last, body = (.74 + 1.9 * d) * (1 - d) ** .95, lick = 1 + .7 * Math.sqrt(d) * noise(d * 4.5 * reach - time * 9 + seed * 5 + way * 31 + coat * .12), h = way * w * body * lick; out.push([middle[k][0] + turn[k][0] * h, middle[k][1] + turn[k][1] * h]); } return out; };
+    const line = [...edge(1), ...edge(-1).reverse()]; c.globalAlpha = mix(.17, .42, u); c.fillStyle = g; c.beginPath(); c.moveTo(line[0][0], line[0][1]);
+    for (let k = 1; k < line.length - 1; k++) c.quadraticCurveTo(line[k][0], line[k][1], (line[k][0] + line[k + 1][0]) / 2, (line[k][1] + line[k + 1][1]) / 2); c.closePath(); c.fill();
   }
-  const s = wide * 5, g = c.createRadialGradient(x, y + wide * .5, 0, x, y + wide * .5, s); g.addColorStop(0, r.outer + '55'); g.addColorStop(1, r.outer + '00'); c.fillStyle = g; c.fillRect(x - s, y - s, s * 2, s * 2.4);
+  /* Bits of flame that tear off the end. */
+  for (let k = 0; k < sparks; k++) {
+    const run = time * (1.5 + chance(k) * .9) + k / sparks + seed, u = run % 1, id = k * 17 + Math.floor(run) * 5.3, far = len * (.3 + u * (.75 + chance(id) * .5)), a = along(far), b = along(far + 4), x = a[0] + wide * (chance(id + 1) - .5) * (1.2 + u * 2), R = wide * (.22 + chance(id + 2) * .3) * (1 - u * .6);
+    c.save(); c.translate(x, a[1]); c.rotate(Math.atan2(a[0] - b[0], b[1] - a[1])); c.scale(1, 3.4); const g = c.createRadialGradient(0, 0, 0, 0, 0, R); g.addColorStop(0, r.core + 'c0'); g.addColorStop(.35, r.outer + '70'); g.addColorStop(1, r.outer + '00'); c.globalAlpha = Math.sin(u * Math.PI) * .6; c.fillStyle = g; c.fillRect(-R, -R, R * 2, R * 2); c.restore();
+  }
   c.restore();
 }
 /** A rocket with its middle at x, y; tall is the hull with its flame. */
-function rocket(c, r, x, y, tall, lean, push, time) {
+function rocket(c, r, x, y, tall, lean, push, time, lit) {
   if (!r.im.complete || !r.im.naturalWidth) return;
   const u = tall / 1500; c.save(); c.imageSmoothingQuality = 'high'; c.translate(x, y); c.rotate(lean); c.translate(-450 * u, -500 * u);
   const one = r.engines.length === 1;
-  for (const [i, e] of r.engines.entries()) jet(c, e[0] * u, (e[1] - 12) * u, (one ? 58 : 38) * u, (one ? 560 : 400) * u * push, r, still ? 0 : time, i * 1.9);
+  if (!lit) for (const [i, e] of r.engines.entries()) burn(c, d => [e[0] * u, (e[1] - 14) * u + d], (r === lead ? 74 : one ? 60 : 38) * u, (r === lead ? 620 : one ? 540 : 400) * u * push, r, still ? 0 : time, i * 1.9 + r.key.length, 5);
   c.drawImage(r.im, 0, 0, 900 * u, 1500 * u); c.restore();
 }
 
 let scroll = scrollY, speed = 0, last = performance.now(), shown = -1, at = { x: .5, y: 1.35, tall: .5 }, steer = 0, wish = 0, lean = 0, shift = 0;
 addEventListener('pointermove', e => { wish = e.pointerType === 'mouse' ? clamp(e.clientX / W * 2 - 1, -1, 1) : wish; }, { passive: true });
 addEventListener('touchmove', e => { wish = clamp(e.touches[0].clientX / W * 2 - 1, -1, 1); }, { passive: true });
+
+/* The Classic's exhaust: gas leaves the engine the way it points, then falls behind. Its flame is drawn along that, so it bends when the rocket turns. */
+let trail = [], flying = 0, thrust = 0, lastX = null;
+function exhaust(c, x, y, wide, long, r, dt, time) {
+  const out = H * (.62 + flying * .25 + Math.max(0, thrust) * .4), slow = Math.exp(-dt * 2.2);
+  for (const q of trail) { q[0] += q[3] * dt; q[1] += q[4] * dt; q[3] *= slow; q[2] += dt; }
+  trail.unshift([x, y, 0, -Math.sin(lean) * out, Math.cos(lean) * out]); while (trail.length && (trail[trail.length - 1][2] > 1.2 || trail.length > 150)) trail.pop();
+  const lengths = [0]; for (let k = 1; k < trail.length; k++) lengths.push(lengths[k - 1] + Math.hypot(trail[k][0] - trail[k - 1][0], trail[k][1] - trail[k - 1][1]));
+  const full = lengths[lengths.length - 1], along = d => { if (d >= full || trail.length < 2) { const e = trail[trail.length - 1]; return [e[0] - Math.sin(lean) * (d - full), e[1] + Math.cos(lean) * (d - full)]; } let a = 0, b = lengths.length - 1; while (b - a > 1) { const m = (a + b) >> 1; if (lengths[m] <= d) a = m; else b = m; } const u = (d - lengths[a]) / (lengths[b] - lengths[a] || 1); return [mix(trail[a][0], trail[b][0], u), mix(trail[a][1], trail[b][1], u)]; };
+  /* What's left of it further back: thin, wide and fading. */
+  if (flying > .02 && trail.length > 8) {
+    c.save(); c.globalCompositeOperation = 'lighter'; const end = trail[trail.length - 1][1], g = c.createLinearGradient(0, y, 0, Math.max(end, y + 1)); g.addColorStop(0, r.outer + '00'); g.addColorStop(.25, r.outer + 'ff'); g.addColorStop(1, r.outer + '00'); c.fillStyle = g;
+    for (let coat = 0; coat < 6; coat++) { const w = wide * mix(1.7, .3, coat / 5), left = [], right = []; for (let k = 0; k < trail.length; k += 2) { const q = trail[k], half = w * (.5 + q[2] * (1.1 + .5 * noise(k * .16 - time * 6))); left.push([q[0] - half, q[1]]); right.push([q[0] + half, q[1]]); } c.globalAlpha = .035 * flying; c.beginPath(); for (const q of [...left, ...right.reverse()]) c.lineTo(q[0], q[1]); c.fill(); }
+    c.restore();
+  }
+  burn(c, along, wide, long, r, time, 3, 14);
+}
 
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now; const time = now / 1000;
@@ -108,8 +133,8 @@ function frame(now) {
   const c = stars.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H); c.lineCap = 'round';
   shift = steer * 22;
   for (const s of field) {
-    s.y += ((still ? 0 : .018) + rush * .16) * s.z * dt * (1 + s.z); s.y -= Math.floor(s.y);
-    const x = s.x * W - shift * s.z, y = s.y * H, l = Math.abs(rush) * s.z * 26;
+    s.y += ((still ? 0 : .018 + flying * .075) + rush * .16) * s.z * dt * (1 + s.z); s.y -= Math.floor(s.y);
+    const x = s.x * W - shift * s.z, y = s.y * H, l = (Math.abs(rush) + flying * .35) * s.z * 26;
     c.globalAlpha = clamp(s.z * (.65 + .35 * Math.sin(time * 1.4 + s.t)), .1, 1); c.strokeStyle = '#dff1ff'; c.lineWidth = .5 + s.z * 1.5; c.beginPath(); c.moveTo(x, y); c.lineTo(x, y - Math.sign(rush || 1) * l - .01); c.stroke();
   }
 
@@ -117,21 +142,31 @@ function frame(now) {
   const inJoin = top > jTop - H * .55, mid = after > .02 && !inJoin;
   const goal = inJoin ? { x: .5, y: narrow ? .19 : .21, tall: narrow ? .25 : .36 } : mid ? { x: narrow ? .5 : .64, y: -.6, tall: .34 } : before ? { x: .5, y: narrow ? .55 : .6, tall: narrow ? .36 : .5 } : { x: narrow ? .5 : .64, y: narrow ? .66 : .7, tall: narrow ? .32 : .4 };
   if (inJoin && at.y < -.4 && speed >= 0) { at.y = 1.3; at.x = .5; }
-  const pull = still ? 1 : 1 - Math.exp(-dt * (mid ? 1.6 : 2.6)); for (const k of ['x', 'y', 'tall']) at[k] = mix(at[k], goal[k], pull);
-  const was = steer; steer = still ? 0 : mix(steer, wish, 1 - Math.exp(-dt * 3.4)); lean = mix(lean, clamp((steer - was) / Math.max(dt, .008) * .2, -.42, .42), 1 - Math.exp(-dt * 8));
+  /* Through the places it corkscrews: out to one side of each, across in front of the next gap, back behind the one after. It climbs when you hurry. */
+  const inside = !before && !inJoin && !mid; flying = still ? 0 : mix(flying, inside ? 1 : 0, 1 - Math.exp(-dt * 3)); thrust = mix(thrust, rush, 1 - Math.exp(-dt * 4));
+  if (inside && !still) {
+    const turn = (raw - .5) * Math.PI, side = Math.cos(turn), near0 = Math.sin(turn), wide = ease(clamp(raw / 1.1, 0, 1)), reach = (side > 0 ? (narrow ? .19 : .155) : (narrow ? .19 : .095)) * (.8 + .2 * Math.sin(step * 2.3));
+    goal.x += side * reach * wide; goal.y += (-.05 * near0 + .045 * Math.sin(raw * 1.7)) * wide; goal.tall *= (narrow ? .86 : .92) * (1 + .24 * near0 * wide);
+  }
+  const pull = still ? 1 : 1 - Math.exp(-dt * (mid ? 1.6 : inside ? 4.2 : 2.6)); for (const k of ['x', 'y', 'tall']) at[k] = mix(at[k], goal[k], pull);
+  steer = still ? 0 : mix(steer, wish, 1 - Math.exp(-dt * 3.4));
   if (top > vTop + vLen) fleet.forEach(fetchRocket);
   const p = ship.getContext('2d'); p.setTransform(dpr, 0, 0, dpr, 0, 0); p.clearRect(0, 0, W, H);
-  const px = at.x * W + steer * Math.min(W * .16, 190), py = at.y * H + (still ? 0 : Math.sin(time * 1.3) * 5), tall = at.tall * H;
+  const roam = flying * (narrow ? .06 : .046);
+  const px = (at.x + roam * (Math.sin(time * .83) + .4 * Math.sin(time * 1.9 + 1))) * W + steer * Math.min(W * .16, 190), py = (at.y + flying * (.022 * Math.sin(time * 1.21 + 2) - clamp(thrust * .035, -.07, .1))) * H + (still ? 0 : Math.sin(time * 1.3) * 5), tall = at.tall * H;
+  const across = lastX === null || still ? 0 : (px - lastX) / Math.max(dt, .008) / W; lastX = px; lean = mix(lean, clamp(across * (inside ? 1.9 : 1), -.55, .55), 1 - Math.exp(-dt * 6));
   if (at.y > -.5) {
     if (inJoin) wings(p, px, at.y * H, tall, lean, time, .5);
-    rocket(p, lead, px, py, tall, lean, 1 + clamp(Math.abs(rush) * .35, 0, .9), time);
+    const u = tall / 1500, ex = -20 * u, ey = 408 * u, push = 1 + flying * .3 + clamp(Math.abs(rush) * .3, 0, .8);
+    if (!still && lead.im.naturalWidth) exhaust(p, px + ex * Math.cos(lean) - ey * Math.sin(lean), py + ex * Math.sin(lean) + ey * Math.cos(lean), 74 * u, 660 * u * push, lead, dt, time);
+    rocket(p, lead, px, py, tall, lean, 1, time, !still);
   }
   const cta = $('cta'), big = top < H * .7 || top > jTop - H * .4; cta.style.opacity = big ? 0 : 1; cta.style.visibility = big ? 'hidden' : 'visible';
   $('maker').style.opacity = clamp(1 - (top - H * .3) / (H * .3), 0, 1); $('maker').style.pointerEvents = top > H * .6 ? 'none' : '';
 
   if (near(flame)) {
     const f = flame.getContext('2d'), box = flame.getBoundingClientRect(); f.setTransform(dpr, 0, 0, dpr, 0, 0); f.clearRect(0, 0, box.width, box.height);
-    parked.forEach(([im, r], n) => { if (!im.naturalWidth) return; const b = im.getBoundingClientRect(), u = b.width / 900, one = r.engines.length === 1; r.engines.forEach((e, i) => jet(f, b.left - box.left + e[0] * u, b.top - box.top + (e[1] - 12) * u, (one ? 58 : 38) * u, (r === lead ? 300 : one ? 380 : 300) * u, r, still ? 0 : time + n, i * 1.9)); });
+    parked.forEach(([im, r], n) => { if (!im.naturalWidth) return; const b = im.getBoundingClientRect(), u = b.width / 900, one = r.engines.length === 1; r.engines.forEach((e, i) => burn(f, d => [b.left - box.left + e[0] * u, b.top - box.top + (e[1] - 14) * u + d], (r === lead ? 74 : one ? 60 : 38) * u, (r === lead ? 290 : one ? 400 : 320) * u, r, still ? 0 : time + n * 3.1, i * 1.9 + n, 5)); });
   }
   if (near(deck)) deal(dt);
   if (!still && near($('play'))) land();

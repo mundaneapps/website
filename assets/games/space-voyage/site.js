@@ -15,7 +15,7 @@ const pics = PLACES.map((p, i) => { const im = new Image(); im.alt = ''; im.deco
 const show = (im, i, wide) => { const at = `/assets/games/space-voyage/r${String(i).padStart(2, '0')}`; im.onerror = () => { im.onerror = null; im.src = at + '.webp'; }; im.src = wide * (devicePixelRatio || 1) > 1250 ? at + '-big.avif' : at + '.webp'; };
 const wideNow = () => narrow ? W * 1.16 : Math.min(H * .92, W * .74);
 const fetchOne = k => { if (pics[k] && !pics[k].src) show(pics[k], k, wideNow() * (GROWN[k] || 1)); };
-const fetchNear = i => { for (let k = i - 1; k <= i + 3; k++) fetchOne(k); };
+const fetchNear = i => { for (let k = i - 1; k <= i + 6; k++) fetchOne(k); };
 fetchNear(0);
 PLACES.forEach((p, i) => {
   const a = document.createElement('a'); a.href = '#voyage'; a.setAttribute('aria-label', p[0]);
@@ -35,22 +35,23 @@ const placeTop = i => vTop + vLen * (i + .5) / N;
 
 /* The rockets, and where each one's engines are in its picture (900 by 1500, hull top to flame). */
 const ENGINES = { classic: [[430, 922]], 's1-stellaris': [[446, 975]], 's1-nova': [[464, 868]], 's1-nova-v2': [[464, 885]], 's1-titan': [[137, 1003], [312, 906], [448, 992], [593, 902], [780, 994]], 's1-eclipse': [[487, 901]], 's1-vanguard': [[446, 989]], 's1-avalanche': [[434, 900]] };
-const fleet = ROCKETS.map(r => { const im = new Image(); im.src = `/assets/games/space-voyage/${r[0]}.webp`; return { key: r[0], name: r[1], story: r[2], outer: r[3], core: r[4], im, engines: ENGINES[r[0]] }; });
+const fleet = ROCKETS.map(r => { const im = new Image(); im.src = `/assets/games/space-voyage/${r[0]}.webp`; return { key: r[0], outer: r[1], core: r[2], im, engines: ENGINES[r[0]] }; });
 const by = k => fleet.find(r => r.key === k);
-let mine = by('s1-nova-v2'), picked = false, lead = mine, swap = 0;
-/* Which rocket leads over which places, until you pick your own. */
-const LEADS = ['s1-nova-v2', 'classic', 's1-titan', 's1-eclipse', 's1-avalanche', 's1-nova', 's1-vanguard', 's1-stellaris'].map(by);
-const WINGS = [['s1-vanguard', -.17, .1, .6], ['s1-nova', .17, .1, .6], ['s1-titan', -.3, .24, .48], ['s1-stellaris', .3, .24, .48], ['s1-eclipse', -.41, .4, .4], ['s1-avalanche', .41, .4, .4], ['classic', 0, 0, 0]];
+let lead = by('classic'), swap = 0;
+/* You leave Earth in the Classic and move up a tier as you climb: the first place each one takes over at. */
+const LEADS = [[0, 'classic', 'Classic'], [6, 's1-eclipse', 'Premium'], [12, 's1-titan', 'Epic'], [18, 's1-stellaris', 'Legendary']];
+const leadAt = place => LEADS.filter(l => place >= l[0]).pop();
+const WINGS = [['s1-vanguard', -.17, .1, .6], ['s1-nova-v2', .17, .1, .6], ['s1-titan', -.3, .24, .48], ['s1-stellaris', .3, .24, .48], ['s1-eclipse', -.41, .4, .4], ['s1-avalanche', .41, .4, .4]];
 /** The rest of the fleet, in a wedge either side of the leader. gone: 0 with you, 1 flown off the top. */
 function wings(c, x, y, tall, gone, lean, time, flat = 1) {
   WINGS.forEach((w, i) => {
-    if (!w[3] || narrow && i > 3) return; const out = narrow ? Math.sign(w[1]) * (i < 2 ? .27 : .4) : w[1], drop = (narrow ? [.3, .3, .02, .02][i] : w[2]) * flat; let r = by(w[0]); if (r === lead) r = by(lead === by('s1-nova-v2') ? 'classic' : 's1-nova-v2');
+    if (narrow && i > 3) return; const out = narrow ? Math.sign(w[1]) * (i < 2 ? .27 : .4) : w[1], drop = (narrow ? [.3, .3, .02, .02][i] : w[2]) * flat; const r = by(w[0]);
     const g = clamp(gone * 1.5 - (i >> 1) * .16, 0, 1.4), up = g * g * H * 1.5; if (y + drop * tall - up < -tall) return;
     rocket(c, r, x + out * W + steer * (60 + i * 6), y + drop * tall - up + (still ? 0 : Math.sin(time * 1.1 + i * 1.9) * 7), tall * w[3] * (narrow ? .74 : 1), lean * .8, 1 + g * 1.6, time + i);
   });
 }
 
-const stars = $('stars'), ship = $('ship'), flame = $('flame'), map = $('map');
+const stars = $('stars'), ship = $('ship'), flame = $('flame'), map = $('map'), deck = $('deck');
 const field = Array.from({ length: 420 }, () => ({ x: Math.random(), y: Math.random(), z: .15 + Math.random() ** 2.2 * .85, t: Math.random() * 6 }));
 
 /** A jet: soft layers that lengthen and shiver, drawn as light. */
@@ -101,7 +102,7 @@ function frame(now) {
     im.style.opacity = o.toFixed(3); im.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) scale(${(s / (GROWN[i] || 1)).toFixed(4)})`;
   });
   $('tint').style.background = `radial-gradient(circle at ${narrow ? 50 : 64}% 42%, ${TINTS[place]}, transparent 72%)`; $('tint').style.opacity = before ? .25 : .55 * (1 - after);
-  if (place !== shown) { shown = place; $('count').textContent = `${place + 1} of ${N}`; $('name').textContent = PLACES[place][0]; $('line').textContent = PLACES[place][1]; $('fact').textContent = PLACES[place][2]; dots.forEach((a, i) => { a.className = i === place ? 'now' : i < place ? 'been' : ''; }); }
+  if (place !== shown) { shown = place; $('count').textContent = `${place + 1} of ${N}`; $('name').textContent = PLACES[place][0]; $('line').textContent = PLACES[place][1]; dots.forEach((a, i) => { a.className = i === place ? 'now' : i < place ? 'been' : ''; }); }
   $('card').style.opacity = before ? 0 : 1 - clamp(Math.abs(now0 - place) * 3.2 - .25, 0, 1);
   $('rail').classList.toggle('on', top > vTop - H * .3 && top < vTop + vLen + H * .2);
 
@@ -120,7 +121,7 @@ function frame(now) {
   if (inJoin && at.y < -.4 && speed >= 0) { at.y = 1.3; at.x = .5; }
   const pull = still ? 1 : 1 - Math.exp(-dt * (mid ? 1.6 : 2.6)); for (const k of ['x', 'y', 'tall']) at[k] = mix(at[k], goal[k], pull);
   const was = steer; steer = still ? 0 : mix(steer, wish, 1 - Math.exp(-dt * 3.4)); lean = mix(lean, clamp((steer - was) / Math.max(dt, .008) * .2, -.42, .42), 1 - Math.exp(-dt * 8));
-  const want = picked ? mine : inJoin || before ? by('s1-nova-v2') : LEADS[Math.min(7, Math.floor(place / 3))];
+  const tier = inJoin || before ? LEADS[0] : leadAt(place), want = by(tier[1]);
   if (want !== lead) { lead = want; swap = 1; } swap = Math.max(0, swap - dt * 1.5);
   const p = ship.getContext('2d'); p.setTransform(dpr, 0, 0, dpr, 0, 0); p.clearRect(0, 0, W, H);
   const px = at.x * W + steer * Math.min(W * .16, 190), py = at.y * H + (still ? 0 : Math.sin(time * 1.3) * 5), tall = at.tall * H;
@@ -130,23 +131,45 @@ function frame(now) {
     const flash = still ? 0 : swap; rocket(p, lead, px, py, tall * (1 + .22 * flash * flash), lean, 1 + clamp(Math.abs(rush) * .35, 0, .9) + flash, time);
     if (flash > 0) { const R = tall * (.75 - flash * .25), g = p.createRadialGradient(px, py - tall * .05, 0, px, py - tall * .05, R); g.addColorStop(0, '#ffffff'); g.addColorStop(.25, lead.outer + 'aa'); g.addColorStop(1, lead.outer + '00'); p.globalCompositeOperation = 'lighter'; p.globalAlpha = flash ** 1.6; p.fillStyle = g; p.fillRect(px - R, py - tall * .05 - R, R * 2, R * 2); p.globalAlpha = 1; p.globalCompositeOperation = 'source-over'; }
   }
-  const tag = $('tag'), tagged = !before && !inJoin && after < .1; tag.style.opacity = tagged ? 1 : 0; if (tagged) { tag.style.transform = `translate(${(px + tall * .32).toFixed(1)}px,${(py + tall * .16).toFixed(1)}px)`; if (tag.textContent !== lead.name) tag.textContent = lead.name; }
+  const tag = $('tag'), tagged = !before && !inJoin && after < .1; tag.style.opacity = tagged ? 1 : 0; if (tagged) { tag.style.transform = `translate(${(px + tall * .32).toFixed(1)}px,${(py + tall * .16).toFixed(1)}px)`; if (tag.textContent !== tier[2]) tag.textContent = tier[2]; }
   const cta = $('cta'), big = top < H * .7 || top > jTop - H * .4; cta.style.opacity = big ? 0 : 1; cta.style.visibility = big ? 'hidden' : 'visible';
   $('maker').style.opacity = clamp(1 - (top - H * .3) / (H * .3), 0, 1); $('maker').style.pointerEvents = top > H * .6 ? 'none' : '';
 
-  if (near(flame)) { const f = flame.getContext('2d'), w = flame.width / dpr, h = flame.height / dpr; f.setTransform(dpr, 0, 0, dpr, 0, 0); f.clearRect(0, 0, w, h); arrive = mix(arrive, 1, still ? 1 : 1 - Math.exp(-dt * 5)); rocket(f, mine, w / 2, h * mix(1.2, .4, arrive), h * 1.12, steer * .07, mix(1.8, 1, arrive), time); }
+  if (near(flame)) { const f = flame.getContext('2d'), w = flame.width / dpr, h = flame.height / dpr, e = ENGINES.classic[0], u = w / 900; f.setTransform(dpr, 0, 0, dpr, 0, 0); f.clearRect(0, 0, w, h); jet(f, e[0] * u, (e[1] - 12) * u, 58 * u, 330 * u, by('classic'), still ? 0 : time, 0); }
+  if (near(deck)) deal(dt);
   if (near(map)) drawMap(time, dt);
   requestAnimationFrame(frame);
 }
-let arrive = 1;
 const near = el => { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < H; };
 
-/* The shelf. */
-function pick(r) {
-  mine = r; arrive = 0; $('rname').textContent = r.name; $('rstory').textContent = r.story;
-  [...$('shelf').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.key === r.key));
+/* The game's screens, dealt out like cards around the one you're looking at. */
+const cards = [...deck.children], K = cards.length; let front = 0, pos = 0, grip = null, taken = false, dealt = 0;
+deck.classList.add('dealt');
+const labels = cards.map((f, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = f.dataset.name; b.onclick = () => { taken = true; turn(i); }; $('names').append(b); return b; });
+const around = d => { d = ((d % K) + K) % K; return d > K / 2 ? d - K : d; };
+function turn(i) {
+  front = ((i % K) + K) % K; dealt = 0; $('said').textContent = cards[front].querySelector('figcaption').textContent;
+  labels.forEach((b, k) => b.setAttribute('aria-pressed', k === front));
+  const row = $('names'), b = labels[front]; if (row.scrollWidth > row.clientWidth) row.scrollTo({ left: b.offsetLeft - (row.clientWidth - b.offsetWidth) / 2, behavior: still ? 'auto' : 'smooth' });
 }
-for (const r of fleet) { const b = document.createElement('button'); b.type = 'button'; b.dataset.key = r.key; b.style.setProperty('--c', r.outer); b.setAttribute('aria-label', r.name); b.innerHTML = `<img src="/assets/games/space-voyage/${r.key}-s.webp" alt="">`; b.onclick = () => { picked = true; pick(r); }; $('shelf').append(b); }
+function deal(dt) {
+  if (!grip) { pos += around(front - pos) * (still ? 1 : 1 - Math.exp(-dt * 6)); if (!taken && !still && !$('screens').matches(':hover,:focus-within') && (dealt += dt) > 4) turn(front + 1); }
+  const wide = cards[0].offsetWidth, first = narrow ? .8 : .96, rest = narrow ? .5 : .66;
+  cards.forEach((f, i) => {
+    const d = around(i - pos), far = Math.abs(d), x = Math.sign(d) * wide * (Math.min(far, 1) * first + Math.max(0, far - 1) * rest), s = 1 - Math.min(far, 3) * .13;
+    f.style.transform = `translate3d(${x.toFixed(1)}px,0,0) rotateY(${(-clamp(d, -1, 1) * 22).toFixed(2)}deg) scale(${s.toFixed(3)})`;
+    f.style.zIndex = 10 - Math.round(far * 2); f.style.opacity = clamp(3.6 - far, 0, 1).toFixed(2); f.style.setProperty('--dim', (Math.min(far, 1) * .28 + Math.max(0, far - 1) * .16).toFixed(3));
+  });
+}
+deck.addEventListener('pointerdown', e => { grip = { x: e.clientX, pos, moved: 0 }; deck.setPointerCapture(e.pointerId); });
+deck.addEventListener('pointermove', e => { if (!grip) return; grip.moved = e.clientX - grip.x; pos = grip.pos - grip.moved / (cards[0].offsetWidth * .9); });
+const letGo = e => {
+  if (!grip) return; const moved = grip.moved, from = Math.round(grip.pos); grip = null; if (e.type === 'pointercancel') return; taken = true;
+  if (Math.abs(moved) < 8) { const box = deck.getBoundingClientRect(), off = e.clientX - box.left - box.width / 2, half = cards[0].offsetWidth / 2; turn(front + (off > half ? 1 : off < -half ? -1 : 0)); }
+  else turn(Math.abs(moved) > 40 && Math.round(pos) === from ? from - Math.sign(moved) : Math.round(pos));
+};
+deck.addEventListener('pointerup', letGo); deck.addEventListener('pointercancel', letGo);
+turn(0);
 
 /* The sky: every constellation where it is, lit one star at a time. */
 const lit = SKY.map(() => 0); let chosen = 0, until = 0, hand = null, drift = 5.0;
@@ -199,5 +222,5 @@ new IntersectionObserver((es, o) => { if (es.some(e => e.isIntersecting)) { tell
 /* Films play only while they are on screen. */
 const films = new IntersectionObserver(es => es.forEach(e => { if (still) return; e.isIntersecting ? e.target.play().catch(() => {}) : e.target.pause(); }), { rootMargin: '150px' });
 document.querySelectorAll('video').forEach(v => films.observe(v));
-addEventListener('resize', measure); addEventListener('load', measure); measure(); pick(mine); arrive = 1; at.y = still ? .6 : 1.35; requestAnimationFrame(frame);
+addEventListener('resize', measure); addEventListener('load', measure); measure(); at.y = still ? .6 : 1.35; requestAnimationFrame(frame);
 })();

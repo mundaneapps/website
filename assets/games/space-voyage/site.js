@@ -22,7 +22,7 @@ const open = (im, first, other) => { im.onerror = () => { im.onerror = null; im.
 const two = i => String(i).padStart(2, '0'), body = (im, i, wide) => sharp(wide) ? open(im, `b${two(i)}-big.avif`, `b${two(i)}.webp`) : im.src = `${FOLDER}b${two(i)}.webp`;
 const back = (im, k) => { const t = narrow ? '-tall' : ''; open(im, `k${k}${t}.avif`, `k${k}${t}.webp`); };
 const picture = (into, i) => { const im = new Image(); im.alt = ''; im.decoding = 'async'; $(into).append(im); return im; };
-const bodies = LOOK.map((l, i) => l.size ? picture('places', i) : null), backs = LOOK.map((l, i) => l.back ? picture('backs', i) : null); backs[11].className = 'wall';
+const bodies = LOOK.map((l, i) => l.size ? picture('places', i) : null), backs = LOOK.map((l, i) => l.back ? picture('backs', i) : null); backs[11].className = 'wall'; backs[21].className = 'faint';
 const unit = () => narrow ? W * 1.02 : clamp(W * .6, H * .94, H * 1.25), widthOf = i => unit() * LOOK[i].size;
 const fetchOne = k => { const l = LOOK[k]; if (!l) return; if (bodies[k] && !bodies[k].src) { bodies[k].onload = () => fit(k); body(bodies[k], k, widthOf(k) * GROWN(k)); } if (backs[k] && !backs[k].src) l.back === 'wall' ? backs[k].src = FOLDER + 'wall.webp' : back(backs[k], l.back); };
 const fetchNear = i => { for (let k = i - 1; k <= i + 5; k++) fetchOne(k); };
@@ -198,7 +198,7 @@ function frame(now) {
     im.style.visibility = 'visible'; im.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) rotate(${turn.toFixed(2)}deg) scale(${(s / GROWN(i)).toFixed(4)})`;
   });
   backs.forEach((im, i) => {
-    if (!im) return; const d = i - seat - leak, last = i === 21 && home > 0, o = last ? home * .65 : clamp(1.5 - Math.abs(i - seat) * 1.6, 0, 1) * (1 - after);
+    if (!im) return; const d = i - seat - leak, last = i === 21 && home > 0, o = last ? home * .9 : clamp(1.5 - Math.abs(i - seat) * 1.6, 0, 1) * (1 - after) * (i === 21 ? .7 : 1);
     if (o <= 0) { if (im.style.visibility !== 'hidden') im.style.visibility = 'hidden'; return; }
     im.style.visibility = 'visible'; im.style.opacity = o.toFixed(3);
     im.style.transform = last ? `translate3d(${(steer * -14 - (narrow ? 0 : W * .06)).toFixed(1)}px,${(-.2 * H).toFixed(1)}px,0) scale(1.3)` : LOOK[i].back === 'wall' ? `translate3d(${(steer * -20).toFixed(1)}px,${(-d * H * 1.2).toFixed(1)}px,0) scaleY(${(1.15 + breathe * .1).toFixed(3)})` : `translate3d(${(steer * -20).toFixed(1)}px,${(-d * H * .11 + breathe * 8).toFixed(1)}px,0) scale(${(1.06 + breathe * .012).toFixed(4)})`;

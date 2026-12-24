@@ -7,8 +7,15 @@ const N = PLACES.length, voyage = $('voyage'), hero = $('hero'), join = $('join'
 let W = innerWidth, H = innerHeight, narrow = W <= 760, dpr = Math.min(2, devicePixelRatio || 1);
 
 /* The places: one picture each, fetched as you get near it. */
-const pics = PLACES.map((p, i) => { const im = new Image(); im.alt = ''; im.decoding = 'async'; im.dataset.src = `/assets/games/space-voyage/r${String(i).padStart(2, '0')}.webp`; $('places').append(im); return im; });
-const fetchNear = i => { for (let k = i - 1; k <= i + 3; k++) if (pics[k] && !pics[k].src) pics[k].src = pics[k].dataset.src; };
+/* Two are shown enlarged (Earth at the start, Andromeda at the end), so they're laid out that big: the browser
+   draws a picture at its laid-out size and stretches it from there. */
+const GROWN = { 0: 1.95, 21: 1.25 };
+const pics = PLACES.map((p, i) => { const im = new Image(); im.alt = ''; im.decoding = 'async'; im.style.setProperty('--grown', GROWN[i] || 1); $('places').append(im); return im; });
+/** The big picture where the screen can show it, the smaller one on a phone (or if the big one won't open). */
+const show = (im, i, wide) => { const at = `/assets/games/space-voyage/r${String(i).padStart(2, '0')}`; im.onerror = () => { im.onerror = null; im.src = at + '.webp'; }; im.src = wide * (devicePixelRatio || 1) > 1250 ? at + '-big.avif' : at + '.webp'; };
+const wideNow = () => narrow ? W * 1.16 : Math.min(H * .92, W * .74);
+const fetchOne = k => { if (pics[k] && !pics[k].src) show(pics[k], k, wideNow() * (GROWN[k] || 1)); };
+const fetchNear = i => { for (let k = i - 1; k <= i + 3; k++) fetchOne(k); };
 fetchNear(0);
 PLACES.forEach((p, i) => {
   const a = document.createElement('a'); a.href = '#voyage'; a.setAttribute('aria-label', p[0]);
@@ -27,7 +34,7 @@ const measure = () => {
 const placeTop = i => vTop + vLen * (i + .5) / N;
 
 /* The rockets, and where each one's engines are in its picture (900 by 1500, hull top to flame). */
-const ENGINES = { classic: [[436, 930]], 's1-stellaris': [[453, 940]], 's1-nova': [[432, 885]], 's1-nova-v2': [[430, 865]], 's1-titan': [[99, 1015], [286, 922], [426, 1010], [575, 922], [762, 1018]], 's1-eclipse': [[455, 860]], 's1-vanguard': [[448, 975]], 's1-avalanche': [[432, 868]] };
+const ENGINES = { classic: [[430, 922]], 's1-stellaris': [[446, 975]], 's1-nova': [[464, 868]], 's1-nova-v2': [[464, 885]], 's1-titan': [[137, 1003], [312, 906], [448, 992], [593, 902], [780, 994]], 's1-eclipse': [[487, 901]], 's1-vanguard': [[446, 989]], 's1-avalanche': [[434, 900]] };
 const fleet = ROCKETS.map(r => { const im = new Image(); im.src = `/assets/games/space-voyage/${r[0]}.webp`; return { key: r[0], name: r[1], story: r[2], outer: r[3], core: r[4], im, engines: ENGINES[r[0]] }; });
 const by = k => fleet.find(r => r.key === k);
 let mine = by('s1-nova-v2'), picked = false, lead = mine, swap = 0;
@@ -63,7 +70,7 @@ function jet(c, x, y, wide, long, r, time, seed) {
 /** A rocket with its middle at x, y; tall is the hull with its flame. */
 function rocket(c, r, x, y, tall, lean, push, time) {
   if (!r.im.complete || !r.im.naturalWidth) return;
-  const u = tall / 1500; c.save(); c.translate(x, y); c.rotate(lean); c.translate(-450 * u, -500 * u);
+  const u = tall / 1500; c.save(); c.imageSmoothingQuality = 'high'; c.translate(x, y); c.rotate(lean); c.translate(-450 * u, -500 * u);
   const one = r.engines.length === 1;
   for (const [i, e] of r.engines.entries()) jet(c, e[0] * u, (e[1] - 12) * u, (one ? 58 : 38) * u, (one ? 560 : 400) * u * push, r, still ? 0 : time, i * 1.9);
   c.drawImage(r.im, 0, 0, 900 * u, 1500 * u); c.restore();
@@ -83,15 +90,15 @@ function frame(now) {
   const now0 = clamp(part < .3 ? step - 1 + ease((part + .3) / .6) : part > .7 ? step + ease((part - .7) / .6) : step, 0, N - 1);
   const place = Math.round(clamp(now0, 0, N - 1)), before = top < vTop - H * .15, after = clamp((top - vTop - vLen) / (H * .7), 0, 1);
   fetchNear(place);
-  const home = clamp((top - jTop + H * .8) / (H * .6), 0, 1); if (home > 0 && !pics[21].src) pics[21].src = pics[21].dataset.src;
+  const home = clamp((top - jTop + H * .8) / (H * .6), 0, 1); if (home > 0) fetchOne(21);
   pics.forEach((im, i) => {
-    if (home > 0 && i === 21) { im.style.opacity = (home * .75).toFixed(3); im.style.transform = `translate3d(${(narrow ? 0 : -.14 * W) + steer * -14}px,${-.2 * H}px,0) scale(1.25)`; return; }
+    if (home > 0 && i === 21) { im.style.opacity = (home * .75).toFixed(3); im.style.transform = `translate3d(${(narrow ? 0 : -.14 * W) + steer * -14}px,${-.2 * H}px,0) scale(1)`; return; }
     const d = i - now0;
     if (Math.abs(d) >= 1 || after >= 1 && i !== N - 1) { if (im.style.opacity !== '0') im.style.opacity = '0'; return; }
     let y = -d * H * 1.02, s = 1 - Math.abs(d) * .3, o = clamp(1.25 - Math.abs(d) * 1.35, 0, 1), x = steer * -14;
     if (i === 0) { const low = 1 - ease(clamp((top - vTop * .25) / (vTop * .95), 0, 1)); y += low * H * (narrow ? .5 : .62); s *= 1 + low * (narrow ? .75 : .95); x += low * (narrow ? 0 : -.14 * W); }
     y -= -after * H * .8; o *= 1 - after;
-    im.style.opacity = o.toFixed(3); im.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) scale(${s.toFixed(4)})`;
+    im.style.opacity = o.toFixed(3); im.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) scale(${(s / (GROWN[i] || 1)).toFixed(4)})`;
   });
   $('tint').style.background = `radial-gradient(circle at ${narrow ? 50 : 64}% 42%, ${TINTS[place]}, transparent 72%)`; $('tint').style.opacity = before ? .25 : .55 * (1 - after);
   if (place !== shown) { shown = place; $('count').textContent = `${place + 1} of ${N}`; $('name').textContent = PLACES[place][0]; $('line').textContent = PLACES[place][1]; $('fact').textContent = PLACES[place][2]; dots.forEach((a, i) => { a.className = i === place ? 'now' : i < place ? 'been' : ''; }); }
@@ -185,7 +192,7 @@ if (!still) setInterval(() => { if (near($('orbit')) && performance.now() - touc
 /* One true thing at a time, from the places and the constellations. */
 const FACTS = [16, 2, 6, 4, 17, 10, 19, 8, 13, 7, 0, 22]; let told = 0;
 const LEARN = { 13: 'One lap around the galaxy takes the Sun about 230 million years.' };
-function tell() { const i = FACTS[told]; $('bigfact').textContent = LEARN[i] || PLACES[i][2]; $('factpic').src = `/assets/games/space-voyage/r${String(i).padStart(2, '0')}.webp`; }
+function tell() { const i = FACTS[told]; $('bigfact').textContent = LEARN[i] || PLACES[i][2]; show($('factpic'), i, Math.min(H * 1.04, W * (narrow ? 1.2 : .7))); }
 $('another').onclick = () => { const s = $('learn'); s.classList.add('out'); setTimeout(() => { told = (told + 1) % FACTS.length; tell(); s.classList.remove('out'); }, still ? 0 : 320); };
 new IntersectionObserver((es, o) => { if (es.some(e => e.isIntersecting)) { tell(); o.disconnect(); } }, { rootMargin: '600px' }).observe($('learn')); $('bigfact').textContent = PLACES[16][2];
 

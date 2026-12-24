@@ -16,7 +16,7 @@ h2{font-size:clamp(2.1rem,5vw,4.6rem);line-height:1.04;letter-spacing:-.025em}
 .sky canvas{position:absolute;inset:0;width:100%;height:100%}
 .tint{position:absolute;inset:0;opacity:.55}
 #places{position:absolute;inset:0;mix-blend-mode:screen}
-#places img{position:absolute;left:var(--px,64%);top:42%;width:min(92vh,74vw);aspect-ratio:1;margin:calc(min(92vh,74vw)/-2) 0 0 calc(min(92vh,74vw)/-2);
+#places img{position:absolute;left:var(--px,64%);top:42%;--wide:calc(min(92vh,74vw)*var(--grown,1));width:var(--wide);aspect-ratio:1;margin:calc(var(--wide)/-2) 0 0 calc(var(--wide)/-2);
   -webkit-mask:radial-gradient(circle,#000 46%,transparent 70%);mask:radial-gradient(circle,#000 46%,transparent 70%);opacity:0;will-change:transform,opacity}
 main,footer,.top{position:relative;z-index:1}
 
@@ -132,7 +132,7 @@ footer a{text-decoration:none;display:inline-block;padding:8px 0}footer a:hover{
   .hero h1 span{display:block}.hero h1 span+span{margin-left:0}
   .hero-foot{flex-direction:column;gap:6px}
   #places{--px:50%}
-  #places img{top:43%;width:116vw;margin:-58vw 0 0 -58vw}
+  #places img{top:43%;--wide:calc(116vw*var(--grown,1))}
   .card{width:100%;justify-content:flex-start;padding-top:86px;text-align:center;align-items:center}
   .card::before{content:"";position:absolute;inset:0 0 auto;height:44%;background:linear-gradient(#03060de6 30%,#03060d99 62%,transparent);z-index:-1}
   .card h2{font-size:clamp(2.5rem,12vw,3.6rem)}

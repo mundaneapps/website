@@ -48,19 +48,20 @@ const placeTop = i => vTop + vLen * (i + .5) / N;
 
 /* The rockets, and each one's engines in its picture (900 by 1500): across, down, and half the flame's width where it leaves the nozzle.
    The pictures hold the hull alone. Every flame is drawn live. */
-const ENGINES = { classic: [[433, 916, 92]], 's1-stellaris': [[449, 990, 30]], 's1-nova': [[464, 877, 36]], 's1-nova-v2': [[457, 893, 36]], 's1-titan': [[140, 990, 42], [313, 912, 26], [454, 997, 54], [600, 916, 26], [779, 1003, 42]], 's1-eclipse': [[493, 909, 28]], 's1-vanguard': [[447, 1003, 42]], 's1-avalanche': [[442, 909, 36]] };
+const ENGINES = { classic: [[450, 916, 92]], 's1-stellaris': [[453, 972, 30]], 's1-nova': [[450, 874, 36]], 's1-titan': [[125, 986, 42], [304, 906, 26], [450, 986, 54], [596, 906, 26], [775, 986, 42]], 's1-eclipse': [[450, 896, 28]], 's1-vanguard': [[450, 986, 42]], 's1-avalanche': [[450, 896, 36]] };
 const reach = half => 100 + half * 6.4;
-const fleet = ROCKETS.map(r => { const im = new Image(); return { key: r[0], outer: r[1], core: r[2], im, engines: ENGINES[r[0]] }; });
-const by = k => fleet.find(r => r.key === k);
+/* A rocket in one of its skins. 0 is the Original, 1 its own colour, 2 Stealth, 3 Gold, 4 its special finish. */
+const made = {}, by = (key, look = 0) => made[key + look] ||= { key, look, outer: ROCKETS.find(r => r[0] === key)[1][look][1], core: ROCKETS.find(r => r[0] === key)[1][look][2], im: new Image(), engines: ENGINES[key], trail: [], lean: 0, lastX: null, seen: 0 };
+const hullFile = r => `/assets/games/space-voyage/${r.key}${r.look ? '-' + r.look : ''}.webp?v=8`;
 /* You fly the Classic. The others are fetched when you get near their section. */
-const lead = by('classic'), fetchRocket = r => { if (!r.im.src) r.im.src = `/assets/games/space-voyage/${r.key}.webp?v=7`; };
+const lead = by('classic'), fetchRocket = r => { if (!r.im.src) r.im.src = hullFile(r); };
 fetchRocket(lead);
-const WINGS = [['s1-vanguard', -.17, .1, .6], ['s1-nova-v2', .17, .1, .6], ['s1-titan', -.3, .24, .48], ['s1-stellaris', .3, .24, .48], ['s1-eclipse', -.41, .4, .4], ['s1-avalanche', .41, .4, .4]];
+const WINGS = [['s1-vanguard', -.17, .1, .6], ['s1-nova', .17, .1, .6, 3], ['s1-titan', -.3, .24, .48], ['s1-stellaris', .3, .24, .48], ['s1-eclipse', -.41, .4, .4], ['s1-avalanche', .41, .4, .4]].map(([k, x, y, tall, look]) => [by(k, look), x, y, tall]);
 /** The rest of the fleet, in a wedge either side of the Classic, for the last page. */
 function wings(c, x, y, tall, lean, time, flat) {
   WINGS.forEach((w, i) => {
-    if (narrow && i > 3) return; const out = narrow ? Math.sign(w[1]) * (i < 2 ? .27 : .4) : w[1], drop = (narrow ? [.3, .3, .02, .02][i] : w[2]) * flat; const r = by(w[0]);
-    rocket(c, r, x + out * W + steer * (60 + i * 6), y + drop * tall + (still ? 0 : Math.sin(time * 1.1 + i * 1.9) * 7), tall * w[3] * (narrow ? .74 : 1), lean * .8, 1, time + i);
+    if (narrow && i > 3) return; const out = narrow ? Math.sign(w[1]) * (i < 2 ? .27 : .4) : w[1], drop = (narrow ? [.3, .3, .02, .02][i] : w[2]) * flat; const r = w[0];
+    rocket(c, r, x + out * W + steer * (60 + i * 6), y + drop * tall + (still ? 0 : Math.sin(time * 1.1 + i * 1.9) * 7), tall * w[3] * (narrow ? .74 : 1), lean * .8, 1, time + i, PARKED[i]);
   });
 }
 
@@ -68,8 +69,8 @@ const stars = $('stars'), ship = $('ship'), flame = $('flame'), map = $('map'), 
 const field = Array.from({ length: 420 }, () => ({ x: Math.random(), y: Math.random(), z: .15 + Math.random() ** 2.2 * .85, t: Math.random() * 6 }));
 
 /* Fire, worked out for every pixel by the graphics chip, then stamped behind each engine. One sheet holds them all: the two rockets in flight
-   on the left, one small flame per rocket on the right. Sizes across and along are in nozzle widths. */
-const FLIGHT = [0, 512].map(x => ({ x, y: 0, w: 512, h: 768, wide: 6, long: 10 })), PARKED = fleet.map((r, i) => ({ x: 1024 + (i % 4) * 192, y: (i >> 2) * 384, w: 192, h: 384, wide: 3, long: 7 }));
+   on the left, eight small ones for parked rockets on the right. Sizes across and along are in nozzle widths. */
+const FLIGHT = [0, 512].map(x => ({ x, y: 0, w: 512, h: 768, wide: 6, long: 10 })), PARKED = Array.from({ length: 8 }, (_, i) => ({ x: 1024 + (i % 4) * 192, y: (i >> 2) * 384, w: 192, h: 384, wide: 3, long: 7 }));
 const fire = (() => {
   const sheet = document.createElement('canvas'); sheet.width = 1792; sheet.height = 768; const gl = sheet.getContext('webgl', { premultipliedAlpha: true, antialias: false }); if (!gl) return null;
   const part = (kind, code) => { const o = gl.createShader(kind); gl.shaderSource(o, code); gl.compileShader(o); return o; }, prog = gl.createProgram();
@@ -111,7 +112,7 @@ function burn(c, x, y, nozzle, long, cell, r, flip) {
 function rocket(c, r, x, y, tall, lean, push, time, cell) {
   if (!r.im.complete || !r.im.naturalWidth) return;
   const u = tall / 1500; c.save(); c.imageSmoothingQuality = 'high'; c.translate(x, y); c.rotate(lean); c.translate(-450 * u, -500 * u);
-  for (const [i, e] of r.engines.entries()) burn(c, e[0] * u, (e[1] - 8) * u, e[2] * u, reach(e[2]) * u * push, cell || PARKED[fleet.indexOf(r)], r, i % 2);
+  for (const [i, e] of r.engines.entries()) burn(c, e[0] * u, (e[1] - 8) * u, e[2] * u, reach(e[2]) * u * push, cell, r, i % 2);
   c.drawImage(r.im, 0, 0, 900 * u, 1500 * u); c.restore();
 }
 
@@ -120,7 +121,7 @@ addEventListener('pointermove', e => { wish = e.pointerType === 'mouse' ? clamp(
 addEventListener('touchmove', e => { wish = clamp(e.touches[0].clientX / W * 2 - 1, -1, 1); }, { passive: true });
 
 /* A rocket's exhaust: gas leaves the engine the way it points, then falls behind. The flame is bent to follow it. */
-let flying = 0, thrust = 0; for (const r of fleet) { r.trail = []; r.lean = 0; r.lastX = null; r.seen = 0; }
+let flying = 0, thrust = 0;
 /** How far sideways the gas lies a third, two thirds and all the way down the flame. */
 function drag(o, x, y, nozzle, long, dt) {
   const out = H * (.62 + flying * .25 + Math.max(0, thrust) * .4), slow = Math.exp(-dt * 2.2), trail = o.trail;
@@ -140,7 +141,7 @@ function craft(c, r, x, y, tall, slot, push, time, dt, now) {
 }
 
 /* The flight is a relay. You leave in the Classic; every few places you catch up with the next rocket, take it over, and the one you were in drops away. */
-const RELAY = [['classic', 0], ['s1-titan', 2.5], ['s1-eclipse', 5.5], ['s1-nova', 8.5], ['s1-vanguard', 11.5], ['s1-nova-v2', 14.5], ['s1-avalanche', 17.5], ['s1-stellaris', 20.5]].map(([k, from]) => ({ r: by(k), from }));
+const RELAY = [['classic', 0], ['s1-titan', 2.5], ['s1-eclipse', 5.5, 1], ['s1-nova', 8.5, 1], ['s1-vanguard', 11.5], ['s1-nova', 14.5, 3], ['s1-avalanche', 17.5, 1], ['s1-stellaris', 20.5]].map(([k, from, look]) => ({ r: by(k, look), from }));
 let pilot = lead;
 
 /* Rocks. Small ones pass behind you, and now and then a big blurred one goes by close to the glass. */
@@ -233,7 +234,7 @@ function frame(now) {
   }
   const pull = still ? 1 : 1 - Math.exp(-dt * (mid ? 1.6 : inside ? 4.2 : 2.6)); for (const k of ['x', 'y', 'tall']) at[k] = mix(at[k], goal[k], pull);
   steer = still ? 0 : mix(steer, wish, 1 - Math.exp(-dt * 3.4));
-  if (top > vTop + vLen) fleet.forEach(fetchRocket);
+  if (top > vTop + vLen) WINGS.forEach(w => fetchRocket(w[0]));
   const p = ship.getContext('2d'); p.setTransform(dpr, 0, 0, dpr, 0, 0); p.clearRect(0, 0, W, H);
   if (flying > .01 && !still) { weather(p, time, here); rubble(p, dt, rush, at.x, inside ? LOOK[place].rocks * (narrow ? .7 : 1) : 0); }
   const roam = flying * (narrow ? .06 : .05);
@@ -243,7 +244,7 @@ function frame(now) {
   if (inJoin || before) pilot = lead; else if (!mid || at.y > -.4 && pilot !== lead) pilot = RELAY[k].r;
   const next = RELAY[k + 1], far = inside && !still, push = 1 + flying * .22 + clamp(Math.abs(rush) * .25, 0, .7); for (const q of [RELAY[k + 1], RELAY[k + 2]]) if (q && run > q.from - 4) fetchRocket(q.r);
   if (at.y > -.5) {
-    if (inJoin && fire) fleet.forEach((r, i) => fire.paint(PARKED[i], r, still ? 1 : time % 600, i * 1.7, [0, 0, 0]));
+    if (inJoin && fire) WINGS.forEach(([r], i) => fire.paint(PARKED[i], r, still ? 1 : time % 600, i * 1.7, [0, 0, 0]));
     if (inJoin) wings(p, px, at.y * H, tall, lead.lean, time, .5);
     let ox = 0, oy = 0, size = 1; const now1 = RELAY[k], took = clamp((run - now1.from) / .8, 0, 1), way = k % 2 ? 1 : -1, beside = narrow ? .17 : .085;
     if (far && k && took < 1) {
@@ -262,29 +263,56 @@ function frame(now) {
 
   if (near(flame)) {
     const f = flame.getContext('2d'), box = flame.getBoundingClientRect(); f.setTransform(dpr, 0, 0, dpr, 0, 0); f.clearRect(0, 0, box.width, box.height);
-    if (fire) fleet.forEach((r, i) => fire.paint(PARKED[i], r, still ? 1 : time % 600, i * 1.7, [0, 0, 0]));
-    parked.forEach(im => { if (!im.naturalWidth) return; const r = by(im.dataset.key); const b = im.getBoundingClientRect(), u = b.width / 900; r.engines.forEach((e, i) => burn(f, b.left - box.left + e[0] * u, b.top - box.top + (e[1] - 8) * u, e[2] * u * (r === lead ? .84 : 1), Math.min(reach(e[2]), 1270 - e[1]) * u, PARKED[fleet.indexOf(r)], r, i % 2)); });
+    parked.forEach(([im, r], n) => {
+      if (!im.naturalWidth) return; r = r || shownBig; if (fire) fire.paint(PARKED[n], r, still ? 1 : time % 600, n * 1.7, [0, 0, 0]);
+      const b = im.getBoundingClientRect(), u = b.width / 900; r.engines.forEach((e, i) => burn(f, b.left - box.left + e[0] * u, b.top - box.top + (e[1] - 8) * u, e[2] * u * (r.key === 'classic' ? .84 : 1), Math.min(reach(e[2]), 1270 - e[1]) * u, PARKED[n], r, i % 2));
+    });
   }
   if (near(deck)) deal(dt);
   if (near($('play'))) { land(time, dt); badges.forEach(badge); }
   if (near(orbit)) spin(time, dt);
   if (near(map)) drawMap(time, dt);
+  if (near(ride)) openRide();
   requestAnimationFrame(frame);
 }
-const parked = [...document.querySelectorAll('#lineup img')];
-/* Pick a rocket and it comes up off its place in the row and fills the big spot. */
-const choices = [...document.querySelectorAll('#lineup button')];
+/* Pick a rocket and it comes up off its place in the row and fills the big spot. Its five skins stand under it: pick one and the rocket is painted over from the nose down. */
+const choices = [...document.querySelectorAll('#lineup .season button')], big = $('bigone'), over = $('bigover'), sweep = $('sweep'), skins = $('skins');
+let shownBig = lead, touchedSkins = -1e9, painting = 0;
+const parked = [...choices.map(b => [b.querySelector('img'), by(b.querySelector('img').dataset.key)]), [big, null]];
+const looksOf = key => ROCKETS.find(r => r[0] === key)[1];
+const markSkin = look => [...skins.children].forEach((b, i) => b.setAttribute('aria-pressed', i === look));
+function hangSkins(key) {
+  skins.replaceChildren(...looksOf(key).map(([name, tint], i) => { const b = document.createElement('button'); b.type = 'button'; b.style.setProperty('--k', tint); b.innerHTML = `<img src="${FOLDER}${key}-${i}-s.webp?v=8" alt=""><span>${name}</span>`; b.onclick = () => { touchedSkins = performance.now(); wear(i, true); }; return b; }));
+  markSkin(0);
+}
+async function wear(look, byHand) {
+  /* Only the Classic's Original is free. Its other skins are bought like everyone else's. */
+  const say = $('bigname'), line = shownBig.key === 'classic' && look ? 'Unlock with crystals' : choices.find(b => b.getAttribute('aria-pressed') === 'true').dataset.tier;
+  const r = by(shownBig.key, look), mine = ++painting; if (r === shownBig) return; markSkin(look); say.setAttribute('aria-live', byHand ? 'polite' : 'off'); if (say.children[1].textContent !== line) say.children[1].textContent = line;
+  over.src = hullFile(r); try { await over.decode(); } catch { return; } if (mine !== painting) return;
+  const done = () => { big.src = over.src; over.style.visibility = 'hidden'; shownBig = r; };
+  if (still) return done();
+  over.style.visibility = 'visible'; sweep.style.setProperty('--k', r.outer);
+  const how = { duration: 900, easing: 'cubic-bezier(.45,.05,.4,1)' };
+  sweep.animate([{ top: '0%', opacity: 0 }, { opacity: 1, offset: .12 }, { opacity: 1, offset: .8 }, { top: '80%', opacity: 0 }], how);
+  big.animate([{ clipPath: 'inset(0 0 0 0)' }, { clipPath: 'inset(80% 0 0 0)' }], how);
+  const a = over.animate([{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 20% 0)' }], how); setTimeout(() => { if (mine === painting) shownBig = r; }, 760);
+  a.onfinish = () => { if (mine === painting) done(); };
+}
 function pick(b) {
-  const big = $('bigone'), small = b.querySelector('img'); if (b.getAttribute('aria-pressed') === 'true') return;
-  choices.forEach(o => o.setAttribute('aria-pressed', o === b)); big.dataset.key = small.dataset.key; big.src = small.currentSrc || small.src;
+  const small = b.querySelector('img'); if (b.getAttribute('aria-pressed') === 'true') return;
+  choices.forEach(o => o.setAttribute('aria-pressed', o === b)); painting++; over.style.visibility = 'hidden'; shownBig = by(small.dataset.key); big.src = small.currentSrc || small.src; hangSkins(small.dataset.key); touchedSkins = performance.now() - 2500;
   const say = $('bigname'); say.style.setProperty('--c', getComputedStyle(b).getPropertyValue('--c')); say.children[0].textContent = b.dataset.name; say.children[1].textContent = b.dataset.tier;
   if (still) return; big.getAnimations().forEach(a => a.cancel());
   const from = small.getBoundingClientRect(), to = big.getBoundingClientRect();
   big.animate([{ transform: `translate(${from.left + from.width / 2 - to.left - to.width / 2}px,${from.top + from.height / 2 - to.top - to.height / 2}px) scale(${from.width / to.width})` }, { transform: 'scale(1.05)', offset: .7 }, { transform: 'none' }], { duration: 760, easing: 'cubic-bezier(.3,.8,.3,1)' });
-  say.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 300, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' });
+  for (const [el, late] of [[say, 300], ...[...skins.children].map((o, i) => [o, 380 + i * 60])]) el.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: late, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' });
   if (narrow) { const r = $('lineup').getBoundingClientRect(); if (r.top < 0) scrollBy({ top: r.top - 90, behavior: 'smooth' }); }
 }
 choices.forEach(b => { b.onclick = () => pick(b); });
+hangSkins('classic');
+/* Left alone, it goes through its skins by itself. */
+if (!still) setInterval(() => { const r = big.getBoundingClientRect(); if (r.top < H * .8 && r.bottom > H * .3 && performance.now() - touchedSkins > 7000) wear((shownBig.look + 1) % 5); }, 2600);
 const near = el => { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < H; };
 
 /* The two phones fly in while you watch: the first tumbles in from the left, the second sweeps past close to you and swings in behind it. Then they hang there and sway. */
@@ -372,6 +400,15 @@ function drawMap(time, dt) {
   c.globalAlpha = 1; path = [];
   if (hit >= 0) chosen = hit; else if (idle && nearest !== chosen && time > until) { chosen = nearest; until = time + 3.2; }
   if (drawMap.said !== chosen) { drawMap.said = chosen; $('found').innerHTML = ''; const b = document.createElement('b'); b.textContent = SKY[chosen][0]; const f = document.createElement('p'); f.textContent = SKY[chosen][4]; $('found').append(b, SKY[chosen][1], f); }
+}
+
+/* A finished constellation can be flown through. The film opens out of the middle of the sky as you scroll, and says what you are passing. */
+const ride = $('ride'), through = $('through'), passing = $('passing'), SEEN = [[0, 9.6, 'Betelgeuse', 'Put it where the Sun is and it would swallow Mars'], [10.2, 99, 'The Orion Nebula', 'New stars are being born in there']];
+const filmFor = () => { const f = FOLDER + (narrow ? 'ride-tall' : 'ride-wide'); if (through.dataset.is !== f) { through.dataset.is = f; through.poster = f + '.jpg?v=1'; through.src = f + '.mp4?v=1'; } };
+function openRide() {
+  const b = ride.getBoundingClientRect(), open = still ? 1 : ease(clamp((H * .8 - b.top) / (H * 1.1), 0, 1)); filmFor();
+  through.style.clipPath = open > .995 ? 'none' : `circle(${(6 + open * 70).toFixed(2)}vmax at 50% 50%)`; through.style.transform = `scale(${mix(1.25, 1, open).toFixed(4)})`; through.style.opacity = clamp(open * 5, 0, 1); ride.style.setProperty('--open', clamp((open - .6) / .4, 0, 1).toFixed(3));
+  const now = SEEN.findIndex(s => through.currentTime >= s[0] && through.currentTime < s[1]); if (now === openRide.was) return; openRide.was = now; passing.classList.toggle('on', now >= 0); if (now >= 0) { passing.children[0].textContent = SEEN[now][2]; passing.children[1].textContent = SEEN[now][3]; }
 }
 
 /* The power-ups, in two rings around the one you picked. They fly out of the middle as you arrive, circle slowly, and the one you're holding feeds its light into the centre. */

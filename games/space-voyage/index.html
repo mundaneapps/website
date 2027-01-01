@@ -16,7 +16,7 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#03060d">
-<link rel="stylesheet" href="/assets/games/space-voyage/site.css?v=12">
+<link rel="stylesheet" href="/assets/games/space-voyage/site.css?v=16">
 <noscript><style>.voyage{height:auto;padding:60px 24px}.card,.rail{display:none}.reader{position:static;width:auto;height:auto;clip-path:none;line-height:1.9}</style></noscript>
 </head>
 <body>
@@ -54,8 +54,8 @@
   <section class="play" id="play">
     <div class="pin">
     <div class="phones" id="phones">
-      <figure><div class="phone"><video src="/assets/games/space-voyage/film-a.mp4?v=6" poster="/assets/games/space-voyage/film-a.jpg?v=6" muted loop playsinline preload="none" aria-label="Flying the Titan past a supernova, using a Plasma Lance, an Emergency Shield and a Shatter Wave"></video></div><figcaption aria-hidden="true"></figcaption></figure>
-      <figure><div class="phone"><video src="/assets/games/space-voyage/film-b.mp4?v=6" poster="/assets/games/space-voyage/film-b.jpg?v=6" muted loop playsinline preload="none" aria-label="Flying the Classic past Uranus, using a Homing Missile, a Beat Lock and a Photon Burst"></video></div><figcaption aria-hidden="true"></figcaption></figure>
+      <figure><div class="phone"><video src="/assets/games/space-voyage/film-a.mp4?v=7" poster="/assets/games/space-voyage/film-a.jpg?v=7" muted loop playsinline preload="none" aria-label="Flying the Titan past a supernova, using a Plasma Lance, an Emergency Shield and a Shatter Wave"></video></div><figcaption aria-hidden="true"></figcaption></figure>
+      <figure><div class="phone"><video src="/assets/games/space-voyage/film-b.mp4?v=7" poster="/assets/games/space-voyage/film-b.jpg?v=7" muted loop playsinline preload="none" aria-label="Flying the Classic past Uranus, using a Homing Missile, a Beat Lock and a Photon Burst"></video></div><figcaption aria-hidden="true"></figcaption></figure>
     </div>
     <div class="words">
       <h2>Every place flies differently.</h2>
@@ -67,19 +67,22 @@
 
   <section class="powers" id="powers">
     <div class="orbit" id="orbit" role="group" aria-label="The 23 power-ups"><canvas id="halo" aria-hidden="true"></canvas><div class="core"><img id="pimg" alt=""><h3 id="pname"></h3><p id="pline"></p><p class="from" id="pfrom"></p></div></div>
-    <div class="words"><h2>Unlock a new <span class="whole">power-up</span> in every region.</h2><p>Each one helps you get through in its own way. There are 23 in all, so choose what to bring and save it for when things get tight.</p></div>
+    <div class="words"><h2>Unlock a new <span class="whole">power-up</span> in every region.</h2><p>Each one helps you get through in its own way. There are 23 in all and you can take three with you, so choose well and save them for when things get tight.</p></div>
   </section>
 
   <!-- The only part of this page that names a season. It says "Season 1", so it stays true when Season 2 starts. -->
   <section class="rockets" id="rockets">
-    <div class="words"><h2>Start with the Classic. Unlock the rest.</h2><p>Collect crystals as you fly and spend them on new rockets. Every season brings a new set. Pick one to see it up close.</p></div>
+    <div class="words"><h2>Start with the Classic. Unlock the rest.</h2><p>Collect crystals as you fly and spend them on new rockets. Each one comes in five skins, and they all fly the same, so go for the one you love.</p></div>
     <div class="lineup" id="lineup">
       <canvas id="flame" aria-hidden="true"></canvas>
-      <figure class="yours"><img id="bigone" src="/assets/games/space-voyage/classic.webp?v=7" data-key="classic" alt="" loading="lazy"><figcaption id="bigname" aria-live="polite"><span>Classic</span><span>Yours from day one</span></figcaption></figure>
+      <div class="yours">
+        <figure><div class="stand"><img id="bigone" src="/assets/games/space-voyage/classic.webp?v=8" alt="" loading="lazy"><img id="bigover" alt=""><i id="sweep"></i></div><figcaption id="bigname" aria-live="polite"><span>Classic</span><span>Yours from day one</span></figcaption></figure>
+        <div class="skins" id="skins" role="group" aria-label="Its five skins"></div>
+      </div>
       <div class="season" role="group" aria-label="Pick a rocket to see it up close">
-        <div class="tier" style="--c:#b9cbd8"><h3>Basic</h3><div><button type="button" data-name="Classic" data-tier="Yours from day one" aria-pressed="true"><img src="/assets/games/space-voyage/classic.webp?v=7" data-key="classic" alt="" loading="lazy"><span>Classic</span></button></div></div>
-        <div class="tier" style="--c:#6db0ff"><h3>Premium</h3><div><button type="button" data-name="Eclipse" data-tier="Premium, Season 1" aria-pressed="false"><img src="/assets/games/space-voyage/s1-eclipse.webp?v=7" data-key="s1-eclipse" alt="" loading="lazy"><span>Eclipse</span></button><button type="button" data-name="Vanguard" data-tier="Premium, Season 1" aria-pressed="false"><img src="/assets/games/space-voyage/s1-vanguard.webp?v=7" data-key="s1-vanguard" alt="" loading="lazy"><span>Vanguard</span></button><button type="button" data-name="Avalanche" data-tier="Premium, Season 1" aria-pressed="false"><img src="/assets/games/space-voyage/s1-avalanche.webp?v=7" data-key="s1-avalanche" alt="" loading="lazy"><span>Avalanche</span></button></div></div>
-        <div class="half"><div class="tier" style="--c:#c08aff"><h3>Epic</h3><div><button type="button" data-name="Titan" data-tier="Epic, Season 1" aria-pressed="false"><img src="/assets/games/space-voyage/s1-titan.webp?v=7" data-key="s1-titan" alt="" loading="lazy"><span>Titan</span></button><button type="button" data-name="Nova" data-tier="Epic, Season 1" aria-pressed="false"><img src="/assets/games/space-voyage/s1-nova.webp?v=7" data-key="s1-nova" alt="" loading="lazy"><span>Nova</span></button></div></div><div class="tier" style="--c:#ffc83d"><h3>Legendary</h3><div><button type="button" data-name="Goldnova" data-tier="Legendary, Season 1" aria-pressed="false"><img src="/assets/games/space-voyage/s1-nova-v2.webp?v=7" data-key="s1-nova-v2" alt="" loading="lazy"><span>Goldnova</span></button><button type="button" data-name="Stellaris" data-tier="Legendary, Season 1" aria-pressed="false"><img src="/assets/games/space-voyage/s1-stellaris.webp?v=7" data-key="s1-stellaris" alt="" loading="lazy"><span>Stellaris</span></button></div></div></div>
+        <div class="tier" style="--c:#b9cbd8"><h3>Basic</h3><div><button type="button" data-name="Classic" data-tier="Yours from day one" aria-pressed="true"><img src="/assets/games/space-voyage/classic.webp?v=8" data-key="classic" alt="" loading="lazy"><span>Classic</span></button></div></div>
+        <div class="tier" style="--c:#6db0ff"><h3>Premium</h3><div><button type="button" data-name="Eclipse" data-tier="Premium, Season 1" aria-pressed="false"><img src="/assets/games/space-voyage/s1-eclipse.webp?v=8" data-key="s1-eclipse" alt="" loading="lazy"><span>Eclipse</span></button><button type="button" data-name="Vanguard" data-tier="Premium, Season 1" aria-pressed="false"><img src="/assets/games/space-voyage/s1-vanguard.webp?v=8" data-key="s1-vanguard" alt="" loading="lazy"><span>Vanguard</span></button><button type="button" data-name="Avalanche" data-tier="Premium, Season 1" aria-pressed="false"><img src="/assets/games/space-voyage/s1-avalanche.webp?v=8" data-key="s1-avalanche" alt="" loading="lazy"><span>Avalanche</span></button></div></div>
+        <div class="half"><div class="tier" style="--c:#c08aff"><h3>Epic</h3><div><button type="button" data-name="Titan" data-tier="Epic, Season 1" aria-pressed="false"><img src="/assets/games/space-voyage/s1-titan.webp?v=8" data-key="s1-titan" alt="" loading="lazy"><span>Titan</span></button><button type="button" data-name="Nova" data-tier="Epic, Season 1" aria-pressed="false"><img src="/assets/games/space-voyage/s1-nova.webp?v=8" data-key="s1-nova" alt="" loading="lazy"><span>Nova</span></button></div></div><div class="tier" style="--c:#ffc83d"><h3>Legendary</h3><div><button type="button" data-name="Stellaris" data-tier="Legendary, Season 1" aria-pressed="false"><img src="/assets/games/space-voyage/s1-stellaris.webp?v=8" data-key="s1-stellaris" alt="" loading="lazy"><span>Stellaris</span></button></div></div></div>
       </div>
     </div>
   </section>
@@ -88,14 +91,14 @@
     <h2>There’s always a next thing.</h2>
     <div class="stage">
     <div class="deck" id="deck">
-      <figure data-name="Rockets"><img src="/assets/games/space-voyage/m-rockets.webp" alt="The rockets page, with the Classic in front" loading="lazy" draggable="false"><figcaption>A new fleet every season. Fly the Classic first, then unlock your way through the rest.</figcaption></figure>
-      <figure data-name="Missions"><img src="/assets/games/space-voyage/m-missions.webp" alt="The missions page, with a four-day streak" loading="lazy" draggable="false"><figcaption>Three missions a day and a big one every week. Clear all three for seven days in a row and you earn extra crystals.</figcaption></figure>
-      <figure data-name="Region goals"><img src="/assets/games/space-voyage/m-goals.webp" alt="Jupiter’s page, showing its five goals" loading="lazy" draggable="false"><figcaption>Every region has five goals. Finish them all and the next region opens.</figcaption></figure>
+      <figure data-name="Rockets"><img src="/assets/games/space-voyage/m-rockets.webp?v=2" alt="The rockets page, with the Nova in turquoise and its other skins below" loading="lazy" draggable="false"><figcaption>Fly the Classic first, then unlock the rest. Every rocket has five skins, and each season brings new rockets.</figcaption></figure>
+      <figure data-name="Missions"><img src="/assets/games/space-voyage/m-missions.webp?v=2" alt="The missions page, with a four-day streak" loading="lazy" draggable="false"><figcaption>Three missions a day and a big one every week. Clear all three for seven days in a row and you earn extra crystals.</figcaption></figure>
+      <figure data-name="Region goals"><img src="/assets/games/space-voyage/m-goals.webp?v=2" alt="Jupiter’s page, showing its five goals" loading="lazy" draggable="false"><figcaption>Every region has five goals. Finish them all and the next region opens.</figcaption></figure>
       <figure data-name="Upgrades"><img src="/assets/games/space-voyage/m-upgrades.webp" alt="The upgrades page, with shield, fuel and agility" loading="lazy" draggable="false"><figcaption>More shield, a bigger tank, quicker steering. They work in every rocket you own.</figcaption></figure>
-      <figure data-name="Constellations"><img src="/assets/games/space-voyage/m-sky.webp" alt="Orion with every star lit" loading="lazy" draggable="false"><figcaption>Spend the stars you collect to light a constellation, one star at a time. Finish it and it tells you its story.</figcaption></figure>
-      <figure data-name="Expeditions"><img src="/assets/games/space-voyage/m-expedition.webp" alt="The expedition route, from Earth to the Intergalactic Void" loading="lazy" draggable="false"><figcaption>Leave from Earth and keep going, region after region, until something stops you.</figcaption></figure>
-      <figure data-name="Leaderboard"><img src="/assets/games/space-voyage/m-week.webp" alt="This week’s leaderboard" loading="lazy" draggable="false"><figcaption>Your five best expeditions each week are added up. The higher you finish, the more crystals you get.</figcaption></figure>
-      <figure data-name="Ranks"><img src="/assets/games/space-voyage/m-ranks.webp" alt="The pilot ranks, with Celestial at the top" loading="lazy" draggable="false"><figcaption>Fifteen of them, from Cadet all the way up to Celestial.</figcaption></figure>
+      <figure data-name="Constellations"><img src="/assets/games/space-voyage/m-sky.webp?v=2" alt="Orion with every star lit and a button to fly through it" loading="lazy" draggable="false"><figcaption>Spend the stars you collect to light a constellation, one star at a time. Finish it and you can fly through it.</figcaption></figure>
+      <figure data-name="Expeditions"><img src="/assets/games/space-voyage/m-expedition.webp?v=2" alt="The expedition route, from Earth to the Intergalactic Void" loading="lazy" draggable="false"><figcaption>Leave from Earth and keep going, region after region, until something stops you.</figcaption></figure>
+      <figure data-name="Leaderboard"><img src="/assets/games/space-voyage/m-week.webp?v=2" alt="This week’s leaderboard" loading="lazy" draggable="false"><figcaption>Your five best expeditions each week are added up. The higher you finish, the more crystals you get.</figcaption></figure>
+      <figure data-name="Ranks"><img src="/assets/games/space-voyage/m-ranks.webp?v=2" alt="The pilot ranks, with a pilot at Navigator" loading="lazy" draggable="false"><figcaption>Fifteen of them, from Cadet up to Celestial. Yours is the average of your last ten expeditions, so it shows how well you fly now.</figcaption></figure>
     </div>
     <button type="button" class="turn back" id="before" aria-label="Previous screen"></button>
     <button type="button" class="turn" id="after" aria-label="Next screen"></button>
@@ -107,6 +110,14 @@
     <canvas id="map" aria-hidden="true"></canvas>
     <div class="words"><h2>Light up the whole sky.</h2><p>All 88 constellations are in the game, each star in its real place. Bring back stars from your flights and light them one at a time.</p></div>
     <div class="found" id="found"></div>
+  </section>
+
+  <section class="ride" id="ride">
+    <div class="window">
+      <video id="through" muted loop playsinline preload="none" aria-label="Flying a rocket through Orion, past Betelgeuse and into the Orion Nebula"></video>
+      <div class="words"><h2>Then fly through it.</h2><p>Light every star and the whole constellation opens up. You steer from right behind your rocket, past stars in their real colours and sizes. Fly close and they pull you in, and you come out faster.</p></div>
+      <p class="passing" id="passing" aria-hidden="true"><b></b><span></span></p>
+    </div>
   </section>
 
   <section class="learn" id="learn">
@@ -134,7 +145,7 @@
   </nav>
   <p>© 2026 <a href="/">MundaneApps</a></p>
 </footer>
-<script src="/assets/games/space-voyage/data.js?v=6"></script>
-<script src="/assets/games/space-voyage/site.js?v=19"></script>
+<script src="/assets/games/space-voyage/data.js?v=7"></script>
+<script src="/assets/games/space-voyage/site.js?v=22"></script>
 </body>
 </html>
